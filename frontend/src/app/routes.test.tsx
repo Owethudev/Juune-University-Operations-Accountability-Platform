@@ -79,7 +79,7 @@ describe("application routes", () => {
   });
 
   it("T-NAV-1 guards protected routes and returns to sign-in after sign-out", async () => {
-    renderRoutes("/profile", employee);
+    renderRoutes("/profile", employee, true);
 
     expect(
       screen.getByRole("heading", { name: "Profile & Settings" }),

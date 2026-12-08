@@ -2,26 +2,24 @@
 
 ## 0. Plan details
 
-Field | Value
-App name | Juune University Operations & Accountability Platform
-Built from PRD version | v1.10 owner-directed update; PRD v1.1 and conditional implementation decisions approved
-Screen designs | S1–S12 exports are in docs/designs; product-owner design sign-off confirmed 08 Nov 2026.
-Plan version | v1.10
-Repository | https://github.com/Owethudev/Juune-University-Operations-Accountability-Platform
-Status | PRD v1.1 approved; Phase 1 decisions owner-approved; later-phase manual gates remain documented
-Last updated | 08 Nov 2026
+| Field | Value |
+| --- | --- |
+| App name | Juune University Operations & Accountability Platform |
+| Source | [PRD and owner-directed updates](docs/PRD.md) |
+| Screen designs | [Stitch exports](docs/designs/stitch_juune_university_operations_platform) · [Style guide](docs/designs/stitch_juune_university_operations_platform/juune_university_operations/DESIGN.md) · [S1–S12 register](#73-screens) |
+| Plan version | v1.19 |
+| Repository | [Owethudev/Juune-University-Operations-Accountability-Platform](https://github.com/Owethudev/Juune-University-Operations-Accountability-Platform) |
+| Status | Owner approved PRD and screen designs on 08 Nov 2026. Synthetic development only; individual real-user and pilot release gates remain. |
+| Last updated | 08 Dec 2026 |
 
 ## 1. Start here (instructions for the coding agent)
 
-Before writing any code:
+Before changing code or documentation:
 
-1. Read this whole file from top to bottom.
-2. Read docs/PRD.md.
-3. Review the signed-off S1–S12 exports in docs/designs and the screen specifications in docs/PRD.md. Confirm the status of illustrative
-content in Section 18 before implementing screen text, data or preference controls.
-4. Check Section 18. If any clarification is still Open, stop and ask the human. Do not start.
-5. Check that the prerequisites in Section 4.2 are installed.
-6. Start Phase 1 only. Follow Section 2 at all times.
+1. Read this file, [the PRD](docs/PRD.md), and the relevant signed-off [Stitch exports](#73-screens).
+2. Identify the requested phase, the exact PRD IDs and the already implemented work in [Section 17](#17-progress-log-the-coding-agent-updates-this). Do not restart earlier phases.
+3. Check [Section 18](#18-clarifications-needed). Stop and ask before implementing or enabling work that depends on an unanswered decision. Unrelated policy gates do not block reversible work with synthetic data. All applicable institutional gates must be satisfied before real-user activation or pilot release.
+4. Check the tools in Section 4, then follow Section 2 verbatim. Review the [coding-agent prompt](docs/CODING_AGENT_PROMPT.md) for the expected handoff.
 
 ## 2. Rules for the coding agent (copy word for word, do not edit)
 
@@ -197,86 +195,57 @@ n Approved private evidence-storage development location once OQ9 is answered.
 n Institution-approved hosting and data-region details before deployment.
 n Synthetic test users for Employee, Department manager, Senior leadership and Platform administrator roles.
 
-4.3 Commands
+### 4.3 Commands
 
-Important: Exact commands cannot be confirmed until package scripts and the Supabase/PostgreSQL test setup are selected. The
-following are recommended command names to implement in package.json; they are not existing verified commands. The approved
-database test environment and required server-side environment variables must be available before database/integration tests and the
-full check.
+Run from the repository root on Node.js 22.12 or later. Use `npm ci` to install the locked workspace dependencies. Do not load real-user credentials for local review or CI.
 
-Purpose | Command
-Install dependencies | npm install (from repository root; workspace setup to be confirmed)
-Start the local backend | npm run dev:backend
-Reset the database (migrations + seed data) | Implement npm run db:seed and a documented repeatable PostgreSQL migration/reset
-script after the migration and access approach is approved
-Start the app | npm run dev
-Unit and component tests | npm run test:unit
-Database and permission tests | npm run test:db
-Integration tests | npm run test:integration
-End-to-end tests | npm run test:e2e
-Lint | npm run lint
-Type check | npm run typecheck
-Full check (run before every "done") | npm run check — must run lint, type check, unit/component, database/permission
-and integration tests; exclude E2E only if browser runtime is not always available
-Build for release | npm run build
+| Purpose | Command | Evidence |
+| --- | --- | --- |
+| Develop frontend | `npm run dev` | Local Vite server |
+| Develop backend | `npm run dev:backend` | Local Express server; follow the environment gates in Sections 6 and 18 |
+| Lint and typecheck | `npm run lint`, `npm run typecheck` | Workspace code and compile-time checks |
+| Unit and component tests | `npm run test:unit` | Backend rules and frontend states |
+| API integration tests | `npm run test:integration` | Express behaviour against isolated fixtures |
+| DB contract and live connectivity tests | `npm run test:db` | Includes T-SETUP-3 and requires the authorised isolated Supabase URL/key and applied health RPC |
+| No-secret PR check | `npm run check:offline` | Lint, typecheck, unit, offline database contracts, integration and builds; not live database evidence |
+| Offline database contracts alone | `npm run test:db-contracts` | Versioned schema and policy artifacts; does not connect to PostgreSQL |
+| Full check | `npm run check` | Includes the live database suite; only run against the authorised isolated project |
+| Browser smoke | `npx playwright install chromium`, then `npm run test:e2e` | Production-built frontend and synthetic local API; no institutional identity validation or hosted SQL testing |
+| Build | `npm run build` | Compiles backend and bundles frontend |
+| Production backend entry point | `npm run start --workspace backend` | Run after build with deployment configuration; does not authorise deployment |
+
+For database changes, verify the target project first. Apply versioned files in `supabase/migrations/` and `supabase/seed.sql` only in an authorised isolated environment. Use the rollback-only files in `supabase/tests/` for runtime evidence separately from static contract checks. Do not invent a seed script or reset an existing shared database.
 
 ## 5. Folder structure
 
-The PRD provides this suggested structure. Add screen files under the relevant feature area; exact route filenames are implementation
-details to settle during Phase 1. Do not invent a screen design where no design has been supplied.
+```text
+repository root/
+  IMPLEMENTATION_PLAN.md        plan (root, not docs/)
+  package.json / package-lock.json
+  .env.example                 variable names and safe defaults only
+  frontend/
+    src/app/                   shell, auth provider and route registry
+    src/components/            shared accessible controls and tests
+    src/pages/                 S1–S12 pages and tests; filenames in Section 7.3
+    src/styles/                design tokens and shared styles
+  backend/
+    src/                       Express app and feature modules
+    tests/unit/                backend rule tests
+    tests/database/            schema/policy contracts and hosted health check
+    tests/integration/         Supertest API tests
+  supabase/
+    migrations/                versioned PostgreSQL migrations
+    seed.sql                   synthetic fixtures only
+    tests/                     rollback-only runtime policy/contract SQL
+  e2e/                         production-build synthetic browser smoke tests
+  docs/
+    PRD.md
+    CODING_AGENT_PROMPT.md
+    designs/                   signed-off visual exports
+    release/                   readiness evidence and runbooks
+```
 
-juune/
-frontend/
-src/
-app/ | app shell, providers and route definitions (S1–S12)
-components/ | shared accessible components (Section 7.2)
-features/
-requests/ | F1, F2, F3, F4; S3, S4, S5
-dashboards/ | F5; S2
-announcements/ F6; S6
-opportunities/ F7; S7
-admin/ | F8; S9, S10
-notifications/ | S8
-profile/ | S11
-auth/ | S1
-services/ | API client and typed endpoint functions
-hooks/ | reusable React hooks
-types/ | shared frontend types
-styles/ | Tailwind entry and design tokens
-tests/ | frontend unit/component tests
-backend/
-src/
-config/ | environment parsing and application config
-middleware/ | auth, validation, authorization, rate limits, error handling
-routes/ | versioned REST route definitions
-controllers/ | thin HTTP adapters
-services/ | business rules and orchestration
-repositories/ | Supabase/PostgreSQL data access
-models/ | schemas and indexes
-jobs/ | reminders and notification retry jobs
-notifications/ | in-app/email delivery
-audit/ | audit event helpers
-utils/ | shared safe utilities
-tests/ | API, database, permission and integration tests
-tests/
-e2e/ | Playwright end-to-end tests
-manual/ | phase checklists
-docs/
-PRD.md
-IMPLEMENTATION_PLAN.md
-security-and-privacy.md
-runbooks/
-.env.example
-.gitignore
-README.md
-package.json
-
-Screen-to-file mapping: S1 frontend/src/features/auth/; S2 features/dashboards/; S3–S5 features/requests/; S6
-features/announcements/; S7 features/opportunities/; S8 features/notifications/; S9–S10 features/admin/;
-S11 features/profile/; S12 app/ shared error handling. Each screen route and exact filename must be recorded in the route
-registry during Phase 1.
-
-Rule: a new folder may only be created if it is added to this section first.
+Keep new code near its existing concern. If a new folder is necessary, record it here first. Keep release evidence distinct from plans to validate.
 
 ## 6. Environment variables and secrets
 
@@ -452,217 +421,24 @@ Loading skeleton | components/LoadingState.
 tsx
 Labelled skeleton/progress All applicable screens | T-C-10
 
-7.3 Screens
+### 7.3 Screens
 
-Design files were not included. Each row therefore identifies the PRD design specification; approved Stitch/exported designs must be
-supplied before pixel-level implementation. "Tab bar" is not defined in the PRD; navigation is role-aware and responsive, so no tab bar is
-assumed.
+The product owner approved S1–S12 on 08 Nov 2026. Use the [Stitch style guide](docs/designs/stitch_juune_university_operations_platform/juune_university_operations/DESIGN.md) and linked exports for layout, and PRD Section 8.3 for required behaviour and wording. Placeholder names, data, policy copy and unapproved settings controls are illustrative (Q25). No screen assumes a tab bar.
 
-ID | Screen | Route / file | Design | Who can open it
-(else redirect to)
-Tab bar | Required states Phase
-
-S1 | Sign in | /sign-in, featu
-res/auth/SignI
-nPage.tsx
-PRD 8.3 S1; final
-design missing
-Logged out;
-authenticated user
-→ S2
-No | Normal, Loading,
-Error, Offline,
-Success
-1
-
-S2 | Home / role
-dashboard
-/, features/das
-hboards/HomePa
-ge.tsx
-PRD 8.3 S2; final
-design missing
-All authenticated
-roles; logged out
-→ S1
-No | Normal, Empty,
-Loading, Error,
-Offline, Success
-1 shell; Phase 4
-dashboard data
-
-S3 | My Requests /
-Request Queue
-/requests, feat
-ures/requests/
-RequestQueuePa
-ge.tsx
-
-PRD 8.3 S3; final
-design missing
-Employee/manage
-r/leadership within
-scope; else S12
-No | Normal, Empty,
-Loading, Error,
-Offline, Success
-2
-
-S4 | Request Detail /requests/:req
-uestId, feature
-s/requests/Req
-uestDetailPage
-.tsx
-
-PRD 8.3 S4; final
-design missing
-Authorised request
-participants; else
-S12
-No | Normal, empty
-history, Loading,
-Error, Offline,
-Success, Access
-denied
-
-2
-
-S5 | New Request /requests/new,
-features/reque
-sts/NewRequest
-Page.tsx
-
-PRD 8.3 S5; final
-design missing
-Employee; other
-roles only if policy
-permits acting for
-staff; else S12
-
-No | Normal, Loading,
-Error, Offline,
-Success
-2
-
-S6 | Announcements /announcements
-, features/anno
-uncements/Anno
-uncementsPage.
-tsx
-
-PRD 8.3 S6; final
-design missing
-Authenticated staff;
-publishing actions
-permission-gated;
-else S12
-
-No | Normal, Empty,
-Loading, Error,
-Offline, Success
-5
-
-ID | Screen | Route / file | Design | Who can open it
-(else redirect to)
-Tab bar | Required states Phase
-
-S7 | Opportunities | /opportunities
-, features/oppo
-rtunities/Oppo
-rtunitiesPage.
-tsx
-
-PRD 8.3 S7; final
-design missing
-Authenticated staff
-subject to
-audience; else S12
-No | Normal, Empty,
-Loading, Error,
-Offline, Success
-5
-
-S8 | Notifications | /notifications
-, features/noti
-fications/Noti
-ficationsPage.
-tsx
-
-PRD 8.3 S8; final
-design missing
-Authenticated staff;
-logged out → S1
-No | Normal, Empty,
-Loading, Error,
-Offline, Success,
-Access denied for
-revoked related
-item
-
-3
-
-S9 | Admin Console /
-Configuration
-/admin, feature
-s/admin/AdminC
-onsolePage.tsx
-PRD 8.3 S9; final
-design missing
-Platform
-administrator only;
-others → S12
-No | Normal, Empty,
-Loading, Error,
-Offline, Success
-6
-
-S10 | Audit Log | /admin/audit, f
-eatures/admin/
-AuditLogPage.t
-sx
-
-PRD 8.3 S10; final
-design missing
-Authorised adminis
-trator/security
-reviewer; others →
-S12
-
-No | Normal, Empty,
-Loading, Error,
-Offline, Access
-denied
-
-6
-
-S11 | Profile & Settings /profile, featu
-res/profile/Pr
-ofilePage.tsx
-PRD 8.3 S11; final
-design missing
-Authenticated staff;
-logged out → S1
-No | Normal, Loading,
-Error, Offline,
-Success
-1 shell
-
-S12 | Access Denied /
-Error
-/access-denied
-and shared safe
-error route, app/A
-ccessErrorPage
-.tsx
-
-PRD 8.3 S12; final
-design missing
-Any user when
-needed
-No | Normal, Loading
-for retry, Error,
-Offline, Success
-1
+| ID | Screen | Current route / page file | Approved design export | Access | Required states | Phase |
+| --- | --- | --- | --- | --- | --- | --- |
+| S1 | Sign in | `/sign-in` / `frontend/src/pages/SignInPage.tsx` | [Screenshot](docs/designs/stitch_juune_university_operations_platform/s1_sign_in/screen.png) · [HTML](docs/designs/stitch_juune_university_operations_platform/s1_sign_in/code.html) | Signed-out users; authenticated users → S2 | Normal, loading, error, offline, success | 1 |
+| S2 | Home / role dashboard | `/` / `frontend/src/pages/HomePage.tsx` | [Screenshot](docs/designs/stitch_juune_university_operations_platform/s2_home_role_dashboard/screen.png) · [HTML](docs/designs/stitch_juune_university_operations_platform/s2_home_role_dashboard/code.html) | Authenticated users; otherwise S1 | Normal, empty, loading, error, offline, success | 1 shell; 6 dashboard data |
+| S3 | My Requests / Request Queue | `/requests` / `frontend/src/pages/RequestsPage.tsx` | [Screenshot](docs/designs/stitch_juune_university_operations_platform/s3_my_requests_request_queue/screen.png) · [HTML](docs/designs/stitch_juune_university_operations_platform/s3_my_requests_request_queue/code.html) | Employees, managers and leadership within scope; otherwise S12 | Normal, empty, loading, error, offline, success | 4; 6 dashboard filters |
+| S4 | Request Detail | `/requests/:requestId` / `frontend/src/pages/RequestDetailPage.tsx` | [Screenshot](docs/designs/stitch_juune_university_operations_platform/s4_request_detail/screen.png) · [HTML](docs/designs/stitch_juune_university_operations_platform/s4_request_detail/code.html) | Authorised request participants; otherwise S12 | Normal, empty history, loading, error, offline, success, access denied | 4; 5 notification and estimate updates |
+| S5 | New Request | `/requests/new` / `frontend/src/pages/NewRequestPage.tsx` | [Screenshot](docs/designs/stitch_juune_university_operations_platform/s5_new_request/screen.png) · [HTML](docs/designs/stitch_juune_university_operations_platform/s5_new_request/code.html) | Employee; other roles only if permitted to act for staff; otherwise S12 | Normal, loading, error, offline, success | 3; 4 routing recommendation |
+| S6 | Announcements | `/announcements` / `frontend/src/pages/AnnouncementsPage.tsx` | [Screenshot](docs/designs/stitch_juune_university_operations_platform/s6_announcements/screen.png) · [HTML](docs/designs/stitch_juune_university_operations_platform/s6_announcements/code.html) | Authenticated staff; publishing permission-gated | Normal, empty, loading, error, offline, success | 7 |
+| S7 | Opportunities | `/opportunities` / `frontend/src/pages/OpportunitiesPage.tsx` | [Screenshot](docs/designs/stitch_juune_university_operations_platform/s7_opportunities/screen.png) · [HTML](docs/designs/stitch_juune_university_operations_platform/s7_opportunities/code.html) | Authenticated staff within audience; otherwise S12 | Normal, empty, loading, error, offline, success | 7 |
+| S8 | Notifications | `/notifications` / `frontend/src/pages/NotificationsPage.tsx` | [Screenshot](docs/designs/stitch_juune_university_operations_platform/s8_notifications/screen.png) · [HTML](docs/designs/stitch_juune_university_operations_platform/s8_notifications/code.html) | Authenticated staff; otherwise S1 | Normal, empty, loading, error, offline, success, access denied for revoked related item | 5 |
+| S9 | Admin Console / Configuration | `/admin` / `frontend/src/pages/GovernancePage.tsx` | [Screenshot](docs/designs/stitch_juune_university_operations_platform/s9_admin_console_configuration/screen.png) · [HTML](docs/designs/stitch_juune_university_operations_platform/s9_admin_console_configuration/code.html) | Platform administrator; otherwise S12 | Normal, empty, loading, error, offline, success | 8 |
+| S10 | Audit Log | `/audit-log` / `frontend/src/pages/AuditLogPage.tsx` | [Screenshot](docs/designs/stitch_juune_university_operations_platform/s10_audit_log/screen.png) · [HTML](docs/designs/stitch_juune_university_operations_platform/s10_audit_log/code.html) | Authorised administrator or security reviewer; otherwise S12 | Normal, empty, loading, error, offline, access denied | 8 |
+| S11 | Profile & Settings | `/profile` / `frontend/src/pages/ProfilePage.tsx` | [Screenshot](docs/designs/stitch_juune_university_operations_platform/s11_profile_settings/screen.png) · [HTML](docs/designs/stitch_juune_university_operations_platform/s11_profile_settings/code.html) | Authenticated staff; otherwise S1 | Normal, loading, error, offline, success; read-only and sign-out | 1 full; editing gated by Q28 |
+| S12 | Access Denied / Error | `/access-denied` / `frontend/src/pages/AccessDeniedPage.tsx` | [Screenshot](docs/designs/stitch_juune_university_operations_platform/s12_access_denied_error/screen.png) · [HTML](docs/designs/stitch_juune_university_operations_platform/s12_access_denied_error/code.html) | Any user when needed | Normal, retry/loading, error, offline, success | 1 |
 
 Shared state copy: Offline: “You’re offline. Reconnect to load the latest information.” Access denied: “You don’t have permission to view
 this item.” S1 sign-in error: “We couldn’t sign you in. Check your institutional account or contact your university support team.” S2
@@ -1744,51 +1520,18 @@ S12[ S12 Access Denied / Error ] -. safe recovery .-> S2
 3. Refactor: clean up names, remove duplication, move code to the right folder. Run all tests again. They must still pass.
 4. Repeat for the next test.
 
-12.2 Test levels
+### 12.2 Test levels and evidence
 
-Level | What it proves | Tool | Folder | Command
-Unit | Business rules, validation,
-routing and status transitions
-Vitest (proposed) | backend/tests/unit/ and f
-rontend/src/**/__tests__
-/
-npm run test:unit
+| Layer | What it proves | Location / command |
+| --- | --- | --- |
+| Unit / component | Business rules and rendered states without real network or personal data | `backend/tests/unit/`, co-located `frontend/src/**/*.test.tsx`; `npm run test:unit` |
+| Offline DB contracts | Versioned SQL, seed and policy-shape assertions | `backend/tests/database/`; offline-only checks through Section 4.3 |
+| Database runtime | Constraints, indexes and allow/deny behavior exercised against actual PostgreSQL | `supabase/tests/` with approved synthetic fixtures and rollback; T-SETUP-3 uses health RPC separately |
+| API integration | Server routes, permissions, validation and persistence contracts against isolated fixtures | `backend/tests/integration/`; `npm run test:integration` |
+| Browser smoke | Production-bundle frontend, local synthetic API and visible user outcomes | `e2e/`; `npm run test:e2e` |
+| Manual and institutional | Design parity, supported-browser/accessibility review, real IdP, backup/restore and privacy gates | Manual phase checklists and `docs/release/`; no automated test implies approval |
 
-Component | Components/screens show
-correct content and states with
-fake data
-Vitest + React Testing Library supabase/ versioned health-check/database migration SQL; apply only to the approved test project
-frontend/src/**/__tests_
-_/
-npm run test:unit
-
-Database and permissions | PostgreSQL constraints/indexes and approved Supabase authorization policies
-and server allow/deny decisions
-Node test runner/Vitest + isolated
-Supabase/PostgreSQL test database;
-exact tooling to confirm
-backend/tests/database/,
-backend/tests/security/
-npm run test:db
-
-Integration | Express operations work against
-local test backend/database
-Supertest | backend/tests/integratio
-n/
-npm run test:integration
-
-End-to-end | Critical user journeys work in
-browser
-Playwright (proposed) | tests/e2e/ | npm run test:e2e
-
-Manual | Screens match approved
-designs; real browser/device
-checks, keyboard and screen
-reader checks
-
-Human | tests/manual/ checklists in
-each phase
-—
+Do not describe an offline database contract, a synthetic browser journey or use of a test identity as verification of institutional deployment controls.
 
 12.3 Test IDs
 
@@ -1838,67 +1581,22 @@ T-REL-# | Release checks | T-REL-1
 
 ## 13. Phases
 
-Feature order follows the PRD's recommended phased sequence. The product owner approved PRD v1.1, the stack and the conditional
-recommendations in Section 18 on 08 Nov 2026. The owner approved a read-only S11 profile with sign-out and no editable preferences
-in Phase 1. Phase 1 may proceed; local environment configuration and the health-check RPC are required before T-SETUP-3/full check.
-The hosted test project is owner-confirmed in an approved region. Other external providers remain gated until their approvals.
+This is the current sequence for the approved scope. Use Section 17 for implementation evidence and Section 18 for feature or environment gates. Earlier test and rollout records are not evidence of a current institutional pilot release.
 
-13.0 Phase overview
+### 13.0 Phase overview
 
-Phase | Name | Features | Screens | Main tests
-1 | Foundation, configuration and
-authentication boundary
-— | S1, S2 shell, S11 full, S12 T-SETUP-#, T-AUTH-#,
-T-NAV-#
-2 | Requests, tracking and routing F1, F2, F3 | S3, S4, S5 | T-US1-#, T-US2-#, T-US3-#,
-T-BR1–5, T-SEC-#
-3 | Reminders, estimates,
-notifications and escalation
-F4 | S8; S4 updates | T-US4-#, T-BR6–9,
-T-EDGE-4/5/6/11
-4 | Dashboards and reporting | F5 | S2, S3 updates | T-US5-#, T-SEC-6, T-NFR-#
-
-# Juune University Operations & Accountability Platform
-
-IMPLEMENTATION PLAN — REVISION 1.2
-
-Prepared for: Owethu Jezile | Revision date: 08 November 2026 | Status: Draft — implementation blocked by open clarifications
-
-## Revision precedence and scope
-
-This revision replaces Sections 13–19 of the submitted v1.0 implementation plan. Sections 1–12 remain as submitted except where
-this revision explicitly overrides them. Section 2 (Rules for the coding agent) is retained verbatim in the original first 18 pages. The
-revised phase order, test assignments, traceability matrix, edge-case checklist, progress log, clarification register and change log
-below are authoritative.
-Important: The feedback identifies genuine missing decisions. This revision does not invent institutional approvals. The plan
-remains Draft; all unresolved owner decisions remain blocking under the existing Section 1 instruction. No production
-authentication, real staff data, evidence upload, live notifications or deployment may proceed without the relevant approvals.
-
-Repository placement correction
-The file must be named IMPLEMENTATION_PLAN.md and stored at the repository root (for example,
-/juune/IMPLEMENTATION_PLAN.md), not inside /docs. The PRD remains at /docs/PRD.md if that is the repository’s approved
-location.
-
-## 13. Phases
-
-13.0 Phase overview
-Phase Name | Features | Screens | Main tests
-1 | Foundation and application shell — | S1, S2 shell, S11 full, S12 T-SETUP, T-AUTH, T-NAV, T-C-1/2/5/8/9/10, T-SEC-14
-2 | Data and security | — | No UI | All PostgreSQL tables; T-DB; T-SEC-1a/b through T-SEC-15a/b; seed data
-3 | F1 Operational requests | F1 | S5 | T-US1, T-BR1-1, T-SEC-1a/b, T-EDGE-3, T-C-9
-4 | F2 Tracking and F3 routing | F2, F3 | S3, S4; S5 updates | T-US2/3, T-BR2/3/5, T-SEC-2–5, T-EDGE-2/7/9/10, T-C-3/4
-5 | F4 Reminders, estimates and
-escalation
-F4 | S4 updates, S8 | T-US4, T-BR4/6/7/8/9, T-SEC-4/5, T-EDGE-4/5/6/11
-
-6 | F5 Dashboards and reporting F5 | S2 data, S3 updates | T-US5, T-BR10, T-SEC-6, T-EDGE-8, T-C-6
-7 | F6 Announcements and F7
-opportunities
-F6, F7 | S6, S7 | T-US6/7, T-BR12, T-SEC-7–10, T-EDGE-12, T-C-7
-
-8 | F8 Governance and configuration F8 | S9, S10 | T-US8, T-BR11/13/14, T-SEC-11/12/13, T-EDGE-1
-9 | Hardening and pilot readiness — | All S1–S12 | All T-SEC regression, T-NFR, T-E2E, full edge suite
-10 | Release | — | All approved screens | T-REL, clean install, full suite
+| Phase | Name | Features | Screens | Main test groups |
+| --- | --- | --- | --- | --- |
+| 1 | Foundation and application shell | — | S1, S2 shell, S11 full, S12 | T-SETUP, T-AUTH, T-NAV, T-OP20-1 |
+| 2 | Data and security | — | No UI | T-DB, T-SEED-1, T-TENANT-1, 30 individual SEC policy tests |
+| 3 | Operational requests | F1 | S5 | T-US1, T-BR1-1, T-EDGE-3 |
+| 4 | Tracking and routing | F2, F3 | S3, S4, S5 updates | T-US2/3, T-BR2-1, T-BR3-1, T-BR5-1, T-EDGE-2/7/9/10 |
+| 5 | Reminders, estimates and escalation | F4 | S4 updates, S8 | T-US4, T-BR4-1, T-BR6-1–T-BR9-1, T-EDGE-4/5/6/11 |
+| 6 | Dashboards and reporting | F5 | S2 data, S3 filters | T-US5, T-BR10-1, T-EDGE-8 |
+| 7 | Announcements and opportunities | F6, F7 | S6, S7 | T-US6/7, T-BR12-1, T-EDGE-12 |
+| 8 | Governance and configuration | F8 | S9, S10 | T-US8, T-BR11-1, T-BR13-1, T-BR14-1, T-EDGE-1 |
+| 9 | Hardening and pilot readiness | — | S1–S12 regression only | T-NFR, T-E2E, SEC/edge regression |
+| 10 | Release | — | All approved screens | T-REL, clean installation, release gates |
 
 Phase-order rules
 • Foundation → Data and security → feature phases (no more than two features in any feature phase) → separate Hardening →
@@ -1906,65 +1604,66 @@ Release.
 • F8 has its own feature phase (Phase 8). Hardening is Phase 9 and does not contain F8 feature development.
 • Phase 2 creates all PRD PostgreSQL tables, schema validation, indexes, security policy services and synthetic seed data. Phase 2 contains
 no UI work.
-• Security allow/deny pairs are written and first exercised in Phase 2; the relevant pairs are also included in the Step 1 table of the
-feature phase that implements the protected resource.
+• Phase 2 verifies each allow/deny pair at the policy or RLS layer using synthetic fixtures, not future endpoints. Add a separate API regression at the point each operation ships; Phase 1 establishes its own OP20 endpoint checks. A later API row reuses the stable test ID with the layer in its title or metadata. Do not count an RLS result as endpoint, UI or external-provider coverage.
 • Every test is written before the code that makes it pass (TDD). No phase may mark a dependent test green by bypassing
 authorization or using a guessed policy.
 • OP20 and the complete S11 Profile & Settings screen are explicitly built in Phase 1. The owner approved read-only profile fields
 and sign-out only; no preference edits are exposed until fields are approved.
 • EC1 / T-EDGE-1 is built with OP18 in Phase 8. It is not tested as implemented before the department-deactivation operation exists.
-• All Section 18 decision rows have owner-approved answers or recorded direct answers. The specific conditional manual gates still
-apply; do not start a task that depends on an unmet gate.
+• Section 18 distinguishes approved answers or safe interim decisions from outstanding institutional approvals. Block only work that depends on an unmet gate; block pilot release until all release gates are met.
 
-13.1 Detailed phase plans
+### 13.1 Detailed phase plans
 
-Phase 1: Foundation and application shell
+### Phase 1: Foundation and application shell
 Goal: Create a runnable application foundation, safe environment handling, replaceable institutional identity boundary, role-aware
 navigation and complete S11 profile/settings screen with read-only fields and sign-out.
 Covers: Stories: authentication/navigation foundation; Screens S1, S2 shell, S11 complete, S12; Operations: authentication
 boundary and OP20; rules BR11/SEC14 foundations.
-Step 1: Write the failing tests first (Red)
-Test ID | Level | Purpose / expected behaviour
-T-SETUP-1 | Unit | Missing required environment values fail safely; no secret is printed.
-T-SETUP-2 | Component | Application shell renders without protected content for a logged-out user.
-T-SETUP-3 | Database | Connection abstraction can connect to an isolated test database.
-T-SETUP-4 | Integration | Health endpoint returns safe status without environment details.
-T-AUTH-1 | Security | Unauthenticated protected API requests are denied.
-T-NAV-1 | Component | Logged-out and authenticated navigation guards behave as specified.
-T-OP20-1 | Integration | Authenticated user can read their own profile; Phase 1 exposes no preference edits; sign-out clears session.
-T-SEC-14a/b | Security | Allow: user reads own profile. Deny: user cannot update unsupported preferences, role, or department.
-T-C-1 | Component | Responsive top bar renders title, notification indicator and profile responsively.
-T-C-2 | Component | Role-aware navigation filters links; server remains authoritative.
-T-C-5 | Component | Toast displays success/error; persistent error also appears inline.
-T-C-8 | Component | Offline banner uses exact offline message and never claims unsaved work was saved.
-T-C-9 | Component | Form field associates label, hint and error accessibly.
-T-C-10 | Component | Loading skeleton is labelled and announced appropriately.
+#### Step 1: Write the failing tests first (Red)
+
+| Test ID | Level | Purpose / expected behaviour |
+| --- | --- | --- |
+| T-SETUP-1 | Unit | Missing required environment values fail safely; no secret is printed. |
+| T-SETUP-2 | Component | Application shell renders without protected content for a logged-out user. |
+| T-SETUP-3 | Database | Connection abstraction can connect to an isolated test database. |
+| T-SETUP-4 | Integration | Health endpoint returns safe status without environment details. |
+| T-AUTH-1 | Security | Unauthenticated protected API requests are denied. |
+| T-NAV-1 | Component | Logged-out and authenticated navigation guards behave as specified. |
+| T-OP20-1 | Integration | Authenticated user can read their own profile; Phase 1 exposes no preference edits; sign-out clears session. |
+| T-SEC-14a | API / authorization | Permit an authenticated user to read their own profile. |
+| T-SEC-14b | API / authorization | Deny unsupported preference writes and self-assigning role or department. |
+| T-C-1 | Component | Responsive top bar renders title, notification indicator and profile responsively. |
+| T-C-2 | Component | Role-aware navigation filters links; server remains authoritative. |
+| T-C-5 | Component | Toast displays success/error; persistent error also appears inline. |
+| T-C-8 | Component | Offline banner uses exact offline message and never claims unsaved work was saved. |
+| T-C-9 | Component | Form field associates label, hint and error accessibly. |
+| T-C-10 | Component | Loading skeleton is labelled and announced appropriately. |
 
 All tests listed in Step 1 are written and run first. Tests that depend on an external decision remain explicitly gated; do not replace the decision with a guessed
 default.
-Step 2: Backend (Green)
+#### Step 2: Backend (Green)
 • Create Node/Express API shell, environment parser, versioned routes, safe error middleware and health route.
 • Implement a replaceable authentication adapter; production identity provider remains blocked by OQ1.
 • Implement session boundary, role context and audit helper; never trust frontend role state.
 • Apply the minimal `juune_health_check` migration in `supabase/migrations/202611080001_health_check.sql` to the approved hosted test project before T-SETUP-3.
-• Implement OP20 own-profile read service. Disable profile/preference writes until fields are approved; role/department remain
+• Implement OP20 own-profile read service and use `GET /api/v1/profile` in API-backed sessions. Keep demo-only previews synthetic. Disable profile/preference writes until fields are approved; role/department remain
 identity/admin-managed.
 • Keep secrets server-side; VITE_ variables are public and must never contain secrets.
-Step 3: Frontend (Green)
+#### Step 3: Frontend (Green)
 • Build React/Vite/TypeScript/Tailwind application shell, route guards and design tokens from plan Section 7.1.
 • Build S1 sign-in boundary, S2 shell, complete read-only S11 Profile & Settings and S12 safe error/access-denied route.
 • Build responsive top bar, role-aware navigation, toast, offline banner, form field and loading skeleton components.
 • Implement sign-out and clear local session state. Do not render preference controls or a save action until editable fields are
 approved; when enabled later, use the exact PRD success message “Preferences saved.”
-Step 4: Refactor and full check
+#### Step 4: Refactor and full check
 • Refactor without changing approved behaviour; remove duplication and retain PRD terminology.
 • Run lint, type check, unit/component, database, security and integration suites; all earlier tests must remain green.
-Step 5: Manual checks (human)
+#### Step 5: Manual checks (human)
 • Run desktop/tablet/mobile viewport checks.
 • Verify keyboard-only navigation, visible focus, accessible labels and 44px practical touch targets.
 • Inspect frontend bundle, logs and repository for secrets.
 • Verify profile update cannot alter role or department; verify sign-out returns to S1.
-Definition of Done
+#### Definition of Done
 • Every Step 1 test passes or has a documented, approved external-dependency gate.
 
 • All tests from earlier phases still pass.
@@ -1973,39 +1672,54 @@ Definition of Done
 Commit message: Phase 1: foundation and profile preferences
 STOP. Wait for the human to say “Start Phase 2”.
 
-Phase 2: Data and security
+### Phase 2: Data and security
 Goal: Establish every PostgreSQL table, schema, validation rule, index, relationship, tenant boundary, permission policy and
 deterministic synthetic seed before feature UI.
 Covers: All PRD Section 10 entities mapped to PostgreSQL tables and Section 9 SEC1–SEC15; T-DB tests; no feature UI and no production data.
-Step 1: Write the failing tests first (Red)
-Test ID | Level | Purpose / expected behaviour
-T-DB-1 | Database | All approved PostgreSQL tables have required fields, types, defaults and constraints mapped from PRD Section 10.
-T-DB-2 | Database | Relationships, delete behaviour and status invariants are enforced.
-T-DB-3 | Database | Required indexes exist and query plans use scoped indexes.
-T-DB-4 | Database | Migrations/setup are repeatable against a clean test database.
-T-SEED-1 | Database | Synthetic seed data covers Employee, Department manager, Senior leadership and Platform administrator.
-T-TENANT-1 | Security | Repository access is always institution-scoped; cross-tenant query is denied.
-T-SEC-1a/b | Security | Requests create: allow active scoped user with valid fields; deny invalid/inactive/out-of-scope create.
-T-SEC-2a/b | Security | Requests read: allow requester/authorised participants; deny unrelated user and out-of-scope tenant.
-T-SEC-3a/b | Security | Request update/assignment: allow assigned manager/authorised actor; deny cross-department action.
-T-SEC-4a/b | Security | Request events/responses: allow authorised participants; deny unauthorised history/response access.
-T-SEC-5a/b | Security | Evidence: allow authorised private access; deny unauthorised upload/read/download.
-T-SEC-6a/b | Security | Dashboard: allow manager’s assigned department and leadership summaries; deny sensitive detail without
-grant.
-T-SEC-7a/b | Security | Announcements read: allow published, unexpired audience member; deny
-unpublished/expired/out-of-audience.
-T-SEC-8a/b | Security | Announcements publish/edit: allow publisher permission; deny non-publisher UI/API mutation.
-T-SEC-9a/b | Security | Opportunities read: allow published/current audience; deny unpublished/closed/out-of-audience.
-T-SEC-10a/b | Security | Opportunities publish/edit: allow publisher permission; deny non-publisher mutation.
-T-SEC-11a/b | Security | Configuration: allow platform administrator valid config; deny non-admin/invalid config/last-admin removal.
-T-SEC-12a/b | Security | Audit log: allow explicitly authorised reviewer; deny other roles and secret/personal-data exposure.
-T-SEC-13a/b | Security | Roles/permissions: allow approved administrator change with audit; deny non-admin privilege change.
-T-SEC-14a/b | Security | Profile: allow own-profile read; deny unsupported preference, role, or department updates.
-T-SEC-15a/b | Security | Tenant scope: allow matching institution; deny all cross-institution reads/writes.
+#### Step 1: Write the failing tests first (Red)
+
+| Test ID | Level | Purpose / expected behaviour |
+| --- | --- | --- |
+| T-DB-1 | Database | All approved PostgreSQL tables have required fields, types, defaults and constraints mapped from PRD Section 10. |
+| T-DB-2 | Database | Relationships, delete behaviour and status invariants are enforced. |
+| T-DB-3 | Database | Required indexes exist and query plans use scoped indexes. |
+| T-DB-4 | Database | Migrations/setup are repeatable against a clean test database. |
+| T-SEED-1 | Database | Synthetic seed data covers Employee, Department manager, Senior leadership and Platform administrator. |
+| T-TENANT-1 | Security | Repository access is always institution-scoped; cross-tenant query is denied. |
+| T-SEC-1a | Policy / RLS | Permit an active, institution-scoped requester to create a valid request. |
+| T-SEC-1b | Policy / RLS | Reject inactive, invalid or out-of-scope request creation. |
+| T-SEC-2a | Policy / RLS | Permit a requester or authorised participant to read an in-scope request. |
+| T-SEC-2b | Policy / RLS | Deny an unrelated or out-of-scope actor without revealing request details. |
+| T-SEC-3a | Policy / RLS | Permit an assigned manager to update or assign within their department. |
+| T-SEC-3b | Policy / RLS | Deny unauthorised or cross-department updates and assignments. |
+| T-SEC-4a | Policy / RLS | Permit a scoped participant to see history and add an authorised response. |
+| T-SEC-4b | Policy / RLS | Deny history or response access to an unauthorised actor. |
+| T-SEC-5a | Policy / RLS | Permit a scoped participant to read private evidence metadata. |
+| T-SEC-5b | Policy / RLS | Deny metadata access to an unauthorised actor; no storage service or upload in this phase. |
+| T-SEC-6a | Policy / RLS | Permit department-scoped manager aggregates or permitted leadership summaries. |
+| T-SEC-6b | Policy / RLS | Deny out-of-scope or sensitive detail without a grant. |
+| T-SEC-7a | Policy / RLS | Permit the intended audience to read a published, unexpired announcement. |
+| T-SEC-7b | Policy / RLS | Deny unpublished, expired or out-of-audience announcements to ordinary staff. |
+| T-SEC-8a | Policy / RLS | Permit a user with the scoped announcement-publisher grant to write. |
+| T-SEC-8b | Policy / RLS | Deny unauthorised announcement writes. |
+| T-SEC-9a | Policy / RLS | Permit the intended audience to read a published, current opportunity. |
+| T-SEC-9b | Policy / RLS | Deny unpublished, closed or out-of-audience opportunities to ordinary staff. |
+| T-SEC-10a | Policy / RLS | Permit a user with the scoped opportunity-publisher grant to write. |
+| T-SEC-10b | Policy / RLS | Deny unauthorised opportunity writes. |
+| T-SEC-11a | Policy / RLS | Permit the authorised administrator at the configuration policy boundary. |
+| T-SEC-11b | Policy / RLS | Deny a non-administrator at the policy boundary; full config validation is exercised with OP18. |
+| T-SEC-12a | Policy / RLS | Permit an explicitly authorised reviewer to read in-scope audit events. |
+| T-SEC-12b | Policy / RLS | Deny unauthorised audit access or disclosure of secrets or unnecessary personal data. |
+| T-SEC-13a | Policy / RLS | Permit an authorised administrator at the role and permission policy boundary. |
+| T-SEC-13b | Policy / RLS | Deny non-admin grant changes; audit the complete operation with OP18. |
+| T-SEC-14a | Policy / RLS | Permit an authenticated user to read their own profile. |
+| T-SEC-14b | Policy / RLS | Deny unsupported preference writes and self-assigning role or department. |
+| T-SEC-15a | Policy / RLS | Permit an authorised actor acting within their institution. |
+| T-SEC-15b | Policy / RLS | Deny cross-institution reads and writes. |
 
 All tests listed in Step 1 are written and run first. Tests that depend on an external decision remain explicitly gated; do not replace the decision with a guessed
 default.
-Step 2: Backend (Green)
+#### Step 2: Backend (Green)
 • Create approved PostgreSQL tables and schemas for all PRD entities: Institution, User, Department, RequestCategory, Request, RequestEvent, Attachment,
 Notification, Announcement, Opportunity, AuditEvent and any explicitly specified configuration entities.
 • Implement schema validation, required/default/unique constraints, relationship checks, delete behaviour, status invariants and
@@ -2018,19 +1732,19 @@ maps signed JWT `sub` to `users.institutional_id` within signed `institution_id`
 database role only, while application permissions come from database tables. Do not trust caller-supplied headers, accept JWT role
 claims as application permissions, assume Supabase Auth, or expose a service-role key to the frontend. The real issuer, audience,
 signature/JWKS trust configuration and user-provisioning process remain deployment gates.
-Step 3: Frontend
+#### Step 3: Frontend
 No user-interface work in this phase. This is a data, schema, seed and server-security phase only.
-Step 4: Refactor and full check
+#### Step 4: Refactor and full check
 • Refactor without changing approved behaviour; remove duplication and retain PRD terminology.
 
 • Run lint, type check, unit/component, database, security and integration suites; all earlier tests must remain green.
-Step 5: Manual checks (human)
+#### Step 5: Manual checks (human)
 • Run schema and index checks on a clean database.
 • Inspect seed records to confirm synthetic-only data and institution isolation.
 • Exercise each SEC allow/deny pair against its policy-level test fixture; record results by exact test ID.
 • Run `supabase/tests/phase2_rls.test.sql` only against the isolated test project after migration and seed deployment; the transaction rolls back its test mutations.
 • Verify no UI code or screen is added in this phase.
-Definition of Done
+#### Definition of Done
 • Every Step 1 test passes or has a documented, approved external-dependency gate.
 • All tests from earlier phases still pass.
 • Applicable screens show normal, empty, loading, error, offline, success and access-denied states as defined in the PRD.
@@ -2038,42 +1752,45 @@ Definition of Done
 Commit message: Phase 2: data and security
 STOP. Wait for the human to say “Start Phase 3”.
 
-Phase 3: F1 Operational requests
+### Phase 3: F1 Operational requests
 Goal: Allow a staff member to create a valid operational request with a unique reference, correct initial status and clear
 confirmation.
 Covers: Feature F1 / US1; OP1; Screen S5; BR1; SEC1; includes duplicate-submit protection EC3.
-Step 1: Write the failing tests first (Red)
-Test ID | Level | Purpose / expected behaviour
-T-US1-1 (T-001) | Integration | Valid request creates unique reference, timestamp, submitted status and destination.
-T-US1-2 (T-002) | Component/API Missing or invalid fields create no request and show field-specific guidance.
-T-US1-3 (T-003) | E2E | Successful submission confirms and opens request detail.
-T-BR1-1 | Unit/integration | Requester, category, summary/description and destination are mandatory before submit.
-T-SEC-1a/b | Security | Allow valid active scoped employee create; deny invalid/inactive or unauthorized create.
-T-EDGE-3 (EC3) | Integration/E2E Repeated submit with slow network does not create duplicate requests.
-T-C-9 | Component | S5 form labels, hints and validation messages are associated and accessible.
+#### Step 1: Write the failing tests first (Red)
+
+| Test ID | Level | Purpose / expected behaviour |
+| --- | --- | --- |
+| T-US1-1 (T-001) | Integration | Valid request creates unique reference, timestamp, submitted status and destination. |
+| T-US1-2 (T-002) | Component/API | Missing or invalid fields create no request and show field-specific guidance. |
+| T-US1-3 (T-003) | E2E | Successful submission confirms and opens request detail. |
+| T-BR1-1 | Unit/integration | Requester, category, summary/description and destination are mandatory before submit. |
+| T-SEC-1a | API / authorization | Permit an active, institution-scoped requester to create a valid request. |
+| T-SEC-1b | API / authorization | Reject inactive, invalid or out-of-scope request creation. |
+| T-EDGE-3 (EC3) | Integration/E2E | Repeated submit with slow network does not create duplicate requests. |
+| T-C-9 | Component | S5 form labels, hints and validation messages are associated and accessible. |
 
 All tests listed in Step 1 are written and run first. Tests that depend on an external decision remain explicitly gated; do not replace the decision with a guessed
 default.
-Step 2: Backend (Green)
+#### Step 2: Backend (Green)
 • Implement OP1 request creation and server-side validation using BR1.
 • Generate request references only after OQ17 confirms the format; do not assume JU-000123 is final.
 • Implement idempotency/duplicate-submit protection and append-only initial request event.
 • Enforce institution boundary and SEC1 on every API path.
-Step 3: Frontend (Green)
+#### Step 3: Frontend (Green)
 • Build S5 New Request form with category, routing recommendation placeholder, destination, summary, description and permitted
 evidence metadata.
 • Use the exact PRD validation copy: “Choose a category.” “Enter a short summary.” “Enter a description.” “Choose a destination
 department.”
 • Do not enforce proposed character limits until OQ18 is approved; do not enable upload before OQ9.
-Step 4: Refactor and full check
+#### Step 4: Refactor and full check
 • Refactor without changing approved behaviour; remove duplication and retain PRD terminology.
 • Run lint, type check, unit/component, database, security and integration suites; all earlier tests must remain green.
-Step 5: Manual checks (human)
+#### Step 5: Manual checks (human)
 • Submit valid and invalid requests using synthetic Employee accounts.
 • Repeat submission under simulated slow network and verify one request only.
 
 • Verify reference and confirmation content against approved PRD decisions.
-Definition of Done
+#### Definition of Done
 • Every Step 1 test passes or has a documented, approved external-dependency gate.
 • All tests from earlier phases still pass.
 • Applicable screens show normal, empty, loading, error, offline, success and access-denied states as defined in the PRD.
@@ -2081,53 +1798,61 @@ Definition of Done
 Commit message: Phase 3: F1 operational requests
 STOP. Wait for the human to say “Start Phase 4”.
 
-Phase 4: F2 Tracking and F3 routing
+### Phase 4: F2 Tracking and F3 routing
 Goal: Provide secure request lists/details, chronological history, permitted responses and advisory routing with destination
 correction.
-Covers: Features F2/F3; US2/US3; OP2–OP8 and OP21; Screens S3/S4 and S5 updates; BR2/BR3/BR5/BR10; SEC2–SEC5.
-Step 1: Write the failing tests first (Red)
-Test ID | Level | Purpose / expected behaviour
-T-US2-1 (T-004) | Integration | Authorised user sees status, assigned department/owner and permitted chronological history.
-T-US2-2 (T-005) | Security | Unauthorised direct URL/API access is denied without revealing record details.
-T-US2-3 (T-006) | Integration | Status/response event records actor and timestamp.
-T-US3-1 (T-007) | Unit/component Configured category displays recommended department.
-T-US3-2 (T-008) | Integration | Permitted alternate destination is saved and used.
-T-US3-3 (T-009) | Component | No routing match prompts manual destination or administrator configuration.
-T-BR2-1 | Unit/integration | Routing recommendation is advisory and requester may correct destination before submit.
-T-BR3-1 | Integration | Status, created time and status-change history persist with actor/time.
-T-BR5-1 | Security/integration Communication and evidence visibility follows request permission and sensitivity.
-T-SEC-2a/b | Security | Allow authorised request read; deny unrelated/out-of-scope read.
-T-SEC-3a/b | Security | Allow permitted manager action; deny cross-department update/assignment.
-T-SEC-4a/b | Security | Allow authorised event read/create; deny unauthorised history or response.
-T-SEC-5a/b | Security | Allow permitted private evidence access; deny unauthorised evidence access.
-T-EDGE-2 (EC2) | Integration | Missing manager uses only approved fallback or blocks/alerts per decision.
-T-EDGE-7 (EC7) | Security | Disallowed evidence type/size is safely rejected; storage path is never exposed.
-T-EDGE-9 (EC9) | Security | Access revoked during open page denies subsequent server actions.
-T-EDGE-10 (EC10) | Integration | Reopen after resolution records actor, time and reason and returns to an allowed active status.
+Covers: Features F2/F3; US2/US3; OP2–OP8, plus OP21 only after Q9; Screens S3/S4 and S5 updates; BR2/BR3/BR5/BR10; SEC2–SEC5.
+#### Step 1: Write the failing tests first (Red)
+
+| Test ID | Level | Purpose / expected behaviour |
+| --- | --- | --- |
+| T-US2-1 (T-004) | Integration | Authorised user sees status, assigned department/owner and permitted chronological history. |
+| T-US2-2 (T-005) | Security | Unauthorised direct URL/API access is denied without revealing record details. |
+| T-US2-3 (T-006) | Integration | Status/response event records actor and timestamp. |
+| T-US3-1 (T-007) | Unit/component | Configured category displays recommended department. |
+| T-US3-2 (T-008) | Integration | Permitted alternate destination is saved and used. |
+| T-US3-3 (T-009) | Component | No routing match prompts manual destination or administrator configuration. |
+| T-BR2-1 | Unit/integration | Routing recommendation is advisory and requester may correct destination before submit. |
+| T-BR3-1 | Integration | Status, created time and status-change history persist with actor/time. |
+| T-BR5-1 | Security/integration | Communication and evidence visibility follows request permission and sensitivity. |
+| T-SEC-2a | API / authorization | Permit a requester or authorised participant to read an in-scope request. |
+| T-SEC-2b | API / authorization | Deny an unrelated or out-of-scope actor without revealing request details. |
+| T-SEC-3a | API / authorization | Permit an assigned manager to update or assign within their department. |
+| T-SEC-3b | API / authorization | Deny unauthorised or cross-department updates and assignments. |
+| T-SEC-4a | API / authorization | Permit a scoped participant to see history and add an authorised response. |
+| T-SEC-4b | API / authorization | Deny history or response access to an unauthorised actor. |
+| T-SEC-5a | API / authorization | Permit a scoped participant to access private evidence metadata; exercise file access only via an approved test adapter. |
+| T-SEC-5b | API / authorization | Deny private metadata or file access to an unauthorised actor; do not disclose storage paths. |
+| T-EDGE-2 (EC2) | Integration | Missing manager uses only approved fallback or blocks/alerts per decision. |
+| T-EDGE-7 (EC7) | Security | Disallowed evidence type/size is safely rejected; storage path is never exposed. |
+| T-EDGE-9 (EC9) | Security | Access revoked during open page denies subsequent server actions. |
+| T-EDGE-10 (EC10, OP7) | Integration | A requester submits a reasoned reopen request against a resolved request; record actor, time and reason without changing status. An authorised manager can confirm the reopen and the allowed transition is audited. |
+| T-C-3 | Component | Render request status in text and with a non-colour cue. |
+| T-C-4 | Component | Render permitted timeline event, actor and time without restricted evidence details. |
 
 All tests listed in Step 1 are written and run first. Tests that depend on an external decision remain explicitly gated; do not replace the decision with a guessed
 default.
-Step 2: Backend (Green)
-• Implement OP2–OP8 and OP21 with scoped queries, request authorization, append-only events and assignment controls.
+#### Step 2: Backend (Green)
+• Implement OP2–OP8 with scoped queries, request authorization, append-only events and assignment controls. For OP21, keep upload/download disabled until Q9; verify metadata permissions and test the adapter in isolation.
 • Implement advisory routing and permitted destination correction using active configuration.
 • Implement status transition service only after OQ8 resolves exact transitions, closure/reopen and on-hold reasons.
 • Implement private attachment service only after OQ9; until then, reject uploads safely and do not expose storage paths.
 • Enforce SEC2–SEC5 at the service and repository boundary.
-Step 3: Frontend (Green)
+#### Step 3: Frontend (Green)
 • Build S3 request queue with search, filters, pagination and empty/loading/error/offline states.
 • Build S4 request detail with status, responsible parties, estimate placeholder, timeline, response composer, evidence list and flag
 placeholder.
 • Update S5 to show recommendation and correction before submission.
 • Use exact access-denied copy: “You don’t have permission to view this item.”
-Step 4: Refactor and full check
+#### Step 4: Refactor and full check
 • Refactor without changing approved behaviour; remove duplication and retain PRD terminology.
 
 • Run lint, type check, unit/component, database, security and integration suites; all earlier tests must remain green.
-Step 5: Manual checks (human)
+#### Step 5: Manual checks (human)
 • Test requester, assigned manager, unrelated employee and leadership scopes.
 • Verify chronology, actor/time, response visibility and direct API denial.
 • Verify status/reopen only after OQ8; verify upload remains disabled until OQ9 is approved.
-Definition of Done
+#### Definition of Done
 • Every Step 1 test passes or has a documented, approved external-dependency gate.
 • All tests from earlier phases still pass.
 • Applicable screens show normal, empty, loading, error, offline, success and access-denied states as defined in the PRD.
@@ -2135,49 +1860,53 @@ Definition of Done
 Commit message: Phase 4: tracking and routing
 STOP. Wait for the human to say “Start Phase 5”.
 
-Phase 5: F4 Reminders, estimates and escalation
+### Phase 5: F4 Reminders, estimates and escalation
 Goal: Send deduplicated notifications, show only reliable estimates and create one escalation event at the third flag.
 Covers: Feature F4 / US4; OP9–OP12; S4 updates and S8; BR4/BR6–BR9; SEC4/SEC5.
-Step 1: Write the failing tests first (Red)
-Test ID | Level | Purpose / expected behaviour
-T-US4-1 (T-010) | Unit | Adequate category history produces a clearly qualified estimate.
-T-US4-2 (T-011) | Unit/component Insufficient history shows unavailable message, not a fabricated estimate.
-T-US4-3 (T-012) | Integration | Third flag creates one escalation event and notifies configured authority.
-T-US4-4 (T-013) | Integration | Due reminder reaches correct recipients without duplicate scheduled sends.
-T-BR4-1 | Integration | Receiving manager and requester’s manager are notified when valid assignments and permissions exist.
-T-BR6-1 | Unit | Estimate is derived only from adequate institutional historical data; otherwise unavailable.
-T-BR7-1 | Integration | Third same-request flag triggers one escalation notification/event.
-T-BR8-1 | Unit/integration | Escalation is a review trigger and does not imply blame, misconduct or automatic closure.
-T-BR9-1 | Integration | Reminder cadence and overdue thresholds use approved institution configuration.
-T-SEC-4a/b | Security | Only authorised participants can read/create notification-linked request events.
-T-SEC-5a/b | Security | Evidence access remains restricted in notification/detail paths.
-T-EDGE-4 (EC4) | Integration | Email failure does not undo saved request; retry is safe.
-T-EDGE-5 (EC5) | Integration | Concurrent third-flag requests create exactly one escalation.
-T-EDGE-6 (EC6) | Unit | Sparse or skewed history suppresses estimate.
-T-EDGE-11 (EC11) | Integration | Duplicate scheduled reminder run is deduplicated.
+#### Step 1: Write the failing tests first (Red)
+
+| Test ID | Level | Purpose / expected behaviour |
+| --- | --- | --- |
+| T-US4-1 (T-010) | Unit | Adequate category history produces a clearly qualified estimate. |
+| T-US4-2 (T-011) | Unit/component | Insufficient history shows unavailable message, not a fabricated estimate. |
+| T-US4-3 (T-012) | Integration | Third flag creates one escalation event and notifies configured authority. |
+| T-US4-4 (T-013) | Integration | Due reminder reaches correct recipients without duplicate scheduled sends. |
+| T-BR4-1 | Integration | Receiving manager and requester’s manager are notified when valid assignments and permissions exist. |
+| T-BR6-1 | Unit | Estimate is derived only from adequate institutional historical data; otherwise unavailable. |
+| T-BR7-1 | Integration | Third same-request flag triggers one escalation notification/event. |
+| T-BR8-1 | Unit/integration | Escalation is a review trigger and does not imply blame, misconduct or automatic closure. |
+| T-BR9-1 | Integration | Reminder cadence and overdue thresholds use approved institution configuration. |
+| T-SEC-4a | API / authorization | Permit a scoped participant to see history and add an authorised response. |
+| T-SEC-4b | API / authorization | Deny history or response access to an unauthorised actor. |
+| T-SEC-5a | API / authorization | Permit a scoped participant to access private evidence metadata; exercise file access only via an approved test adapter. |
+| T-SEC-5b | API / authorization | Deny private metadata or file access to an unauthorised actor; do not disclose storage paths. |
+| T-EDGE-4 (EC4) | Integration | Email failure does not undo saved request; retry is safe. |
+| T-EDGE-5 (EC5) | Integration | Concurrent third-flag requests create exactly one escalation. |
+| T-EDGE-6 (EC6) | Unit | Sparse or skewed history suppresses estimate. |
+| T-EDGE-11 (EC11) | Integration | Duplicate scheduled reminder run is deduplicated. |
 
 All tests listed in Step 1 are written and run first. Tests that depend on an external decision remain explicitly gated; do not replace the decision with a guessed
 default.
-Step 2: Backend (Green)
+#### Step 2: Backend (Green)
 • Implement notification records, in-app service, email adapter and safe delivery status after OQ4.
 • Implement reminder worker and deduplication key after OQ5; do not guess cadence, retry or escalation fallback.
 • Implement atomic flag increment and unique threshold-crossing escalation event.
 • Implement estimate calculation only after OQ6; until then return the exact unavailable state.
 • Never place sensitive request content in email subject/body.
-Step 3: Frontend (Green)
+#### Step 3: Frontend (Green)
 • Build S8 notification history, unread count, mark-read action and related-item permission recheck.
 • Add S4 flag confirmation and neutral escalation confirmation.
 • Show estimate only when reliable; otherwise use “A reliable resolution estimate isn’t available for this category yet.”
 • Show delivery-failure state without implying the request was not saved.
 
-Step 4: Refactor and full check
+#### Step 4: Refactor and full check
 • Refactor without changing approved behaviour; remove duplication and retain PRD terminology.
 • Run lint, type check, unit/component, database, security and integration suites; all earlier tests must remain green.
-Step 5: Manual checks (human)
+#### Step 5: Manual checks (human)
 • Simulate email-provider outage and verify request remains saved.
 • Test three flags and concurrent tabs; verify one escalation only.
 • Check recipient scope, notification deduplication and neutral escalation language.
-Definition of Done
+#### Definition of Done
 • Every Step 1 test passes or has a documented, approved external-dependency gate.
 • All tests from earlier phases still pass.
 • Applicable screens show normal, empty, loading, error, offline, success and access-denied states as defined in the PRD.
@@ -2185,38 +1914,41 @@ Definition of Done
 Commit message: Phase 5: reminders, estimates and escalation
 STOP. Wait for the human to say “Start Phase 6”.
 
-Phase 6: F5 Dashboards and reporting
+### Phase 6: F5 Dashboards and reporting
 Goal: Provide role-scoped operational summaries and trends without exposing sensitive request details.
 Covers: Feature F5 / US5; OP13; S2 dashboard data and S3 updates; BR10; SEC6.
-Step 1: Write the failing tests first (Red)
-Test ID | Level | Purpose / expected behaviour
-T-US5-1 (T-014) | Integration/security Manager dashboard is limited to assigned department.
-T-US5-2 (T-015) | Integration/security Leadership gets institution summaries; sensitive details remain restricted.
-T-US5-3 (T-016) | Component | Empty filters show helpful message and clear-filter action.
-T-BR10-1 | Security/integration Managers act only within assigned department; leadership sees permitted institution summaries.
-T-SEC-6a/b | Security | Allow scoped manager/leadership summary; deny sensitive detail or out-of-scope dashboard access.
-T-EDGE-8 (EC8) | Security | Sensitive records are suppressed or aggregated under approved privacy rules.
-T-C-6 | Component | Empty-state panel presents helpful message and next action.
+#### Step 1: Write the failing tests first (Red)
+
+| Test ID | Level | Purpose / expected behaviour |
+| --- | --- | --- |
+| T-US5-1 (T-014) | Integration/security | Manager dashboard is limited to assigned department. |
+| T-US5-2 (T-015) | Integration/security | Leadership gets institution summaries; sensitive details remain restricted. |
+| T-US5-3 (T-016) | Component | Empty filters show helpful message and clear-filter action. |
+| T-BR10-1 | Security/integration | Managers act only within assigned department; leadership sees permitted institution summaries. |
+| T-SEC-6a | API / authorization | Permit department-scoped manager aggregates or permitted leadership summaries. |
+| T-SEC-6b | API / authorization | Deny out-of-scope or sensitive detail without a grant. |
+| T-EDGE-8 (EC8) | Security | Sensitive records are suppressed or aggregated under approved privacy rules. |
+| T-C-6 | Component | Empty-state panel presents helpful message and next action. |
 
 All tests listed in Step 1 are written and run first. Tests that depend on an external decision remain explicitly gated; do not replace the decision with a guessed
 default.
-Step 2: Backend (Green)
+#### Step 2: Backend (Green)
 • Implement OP13 dashboard aggregation for outstanding requests, workload, overdue items and resolution trends.
 • Apply institution, department, date and status filters server-side.
 • Use approved baseline and pilot metric definitions; do not invent target percentages or overdue thresholds.
-Step 3: Frontend (Green)
+#### Step 3: Frontend (Green)
 • Build S2 role-specific summary cards, quick New Request action, recent requests and permitted content previews.
 • Build S3 dashboard-linked queue states and responsive table/list treatment.
 • Charts include text summaries or accessible tabular alternatives; apply exact PRD empty/error copy.
-Step 4: Refactor and full check
+#### Step 4: Refactor and full check
 • Refactor without changing approved behaviour; remove duplication and retain PRD terminology.
 • Run lint, type check, unit/component, database, security and integration suites; all earlier tests must remain green.
-Step 5: Manual checks (human)
+#### Step 5: Manual checks (human)
 • Compare manager and leadership dashboards using synthetic roles.
 • Verify sensitive data is absent from aggregate cards, filters, exports and direct API responses.
 • Check chart accessibility, mobile layouts and approved metric definitions.
 
-Definition of Done
+#### Definition of Done
 • Every Step 1 test passes or has a documented, approved external-dependency gate.
 • All tests from earlier phases still pass.
 • Applicable screens show normal, empty, loading, error, offline, success and access-denied states as defined in the PRD.
@@ -2224,47 +1956,50 @@ Definition of Done
 Commit message: Phase 6: dashboards and reporting
 STOP. Wait for the human to say “Start Phase 7”.
 
-Phase 7: F6 Announcements and F7 Opportunities
+### Phase 7: F6 Announcements and F7 Opportunities
 Goal: Publish and display audience-appropriate announcements and opportunities with permission checks, expiry and safe
 external links.
 Covers: Features F6/F7; US6/US7; OP14–OP17; S6/S7; BR12; SEC7–SEC10.
-Step 1: Write the failing tests first (Red)
-Test ID | Level | Purpose / expected behaviour
-T-US6-1 (T-017) | Integration | Permitted publisher publishes to audience; publisher and time are recorded.
-T-US6-2 (T-018) | Security | Unauthorized UI/API publish attempt is denied and audited where appropriate.
-T-US6-3 (T-019) | Integration | Unpublished/expired announcement is not shown as current.
-T-US7-1 (T-020) | Component/integrati
-on
-Opportunity card shows required title/type/department/closing date/detail action.
+#### Step 1: Write the failing tests first (Red)
 
-T-US7-2 (T-021) | Integration | Unpublished or past-closing opportunity is not shown as open.
-T-US7-3 (T-022) | Component | Helpful empty state is shown when no opportunities are available.
-T-BR12-1 | Integration | Content has publisher, title, body, publication state and audience; expired/unpublished content is not current.
-T-SEC-7a/b | Security | Allow audience member to read published/current announcement; deny other content.
-T-SEC-8a/b | Security | Allow permitted announcement publisher; deny non-publisher create/edit/publish.
-T-SEC-9a/b | Security | Allow audience member to read published/current opportunity; deny unpublished/closed/out-of-audience.
-T-SEC-10a/b | Security | Allow permitted opportunity publisher; deny non-publisher mutation.
-T-EDGE-12 (EC12) | Integration | Re-check opportunity closing state before action; show that it is no longer open.
-T-C-7 | Component | Confirmation modal requires explicit confirm/cancel for high-impact actions.
+| Test ID | Level | Purpose / expected behaviour |
+| --- | --- | --- |
+| T-US6-1 (T-017) | Integration | Permitted publisher publishes to audience; publisher and time are recorded. |
+| T-US6-2 (T-018) | Security | Unauthorized UI/API publish attempt is denied and audited where appropriate. |
+| T-US6-3 (T-019) | Integration | Unpublished/expired announcement is not shown as current. |
+| T-US7-1 (T-020) | Component/integration | Opportunity card shows required title/type/department/closing date/detail action. |
+| T-US7-2 (T-021) | Integration | Unpublished or past-closing opportunity is not shown as open. |
+| T-US7-3 (T-022) | Component | Helpful empty state is shown when no opportunities are available. |
+| T-BR12-1 | Integration | Content has publisher, title, body, publication state and audience; expired/unpublished content is not current. |
+| T-SEC-7a | API / authorization | Permit the intended audience to read a published, unexpired announcement. |
+| T-SEC-7b | API / authorization | Deny unpublished, expired or out-of-audience announcements to ordinary staff. |
+| T-SEC-8a | API / authorization | Permit a user with the scoped announcement-publisher grant to write. |
+| T-SEC-8b | API / authorization | Deny unauthorised announcement writes. |
+| T-SEC-9a | API / authorization | Permit the intended audience to read a published, current opportunity. |
+| T-SEC-9b | API / authorization | Deny unpublished, closed or out-of-audience opportunities to ordinary staff. |
+| T-SEC-10a | API / authorization | Permit a user with the scoped opportunity-publisher grant to write. |
+| T-SEC-10b | API / authorization | Deny unauthorised opportunity writes. |
+| T-EDGE-12 (EC12) | Integration | Re-check opportunity closing state before action; show that it is no longer open. |
+| T-C-7 | Component | Confirmation modal requires explicit confirm/cancel for high-impact actions. |
 
 All tests listed in Step 1 are written and run first. Tests that depend on an external decision remain explicitly gated; do not replace the decision with a guessed
 default.
-Step 2: Backend (Green)
+#### Step 2: Backend (Green)
 • Implement announcement/opportunity PostgreSQL tables, audience checks, publication states, expiry and audit events.
 • Implement permission-controlled create/edit/publish operations and safe approved external links.
 • Do not implement application processing inside Juune unless separately approved; discussion functionality remains subject to OQ7.
-Step 3: Frontend (Green)
+#### Step 3: Frontend (Green)
 • Build S6 announcement feed, detail/discussion display and authorised create/edit/publish modal.
 • Build S7 browse/search/filter list and opportunity detail with approved application/contact instructions.
 • Use exact empty messages; unpublished/expired content is never shown as current.
-Step 4: Refactor and full check
+#### Step 4: Refactor and full check
 • Refactor without changing approved behaviour; remove duplication and retain PRD terminology.
 • Run lint, type check, unit/component, database, security and integration suites; all earlier tests must remain green.
-Step 5: Manual checks (human)
+#### Step 5: Manual checks (human)
 • Verify audience visibility with synthetic users from different departments.
 • Verify publisher permission through UI and direct API.
 • Verify expiry and closing-date boundary; verify external links are approved and safe.
-Definition of Done
+#### Definition of Done
 • Every Step 1 test passes or has a documented, approved external-dependency gate.
 
 • All tests from earlier phases still pass.
@@ -2273,42 +2008,47 @@ Definition of Done
 Commit message: Phase 7: announcements and opportunities
 STOP. Wait for the human to say “Start Phase 8”.
 
-Phase 8: F8 Governance and configuration
+### Phase 8: F8 Governance and configuration
 Goal: Allow platform administrators to configure institutional governance and authorised reviewers to inspect audit events.
 Covers: Feature F8 / US8; OP18–OP19; S9/S10; BR11/BR13/BR14; SEC11–SEC13; EC1.
-Step 1: Write the failing tests first (Red)
-Test ID | Level | Purpose / expected behaviour
-T-US8-1 (T-023) | Integration | Valid configuration change is saved and audit event records actor/time.
-T-US8-2 (T-024) | Security | Non-admin direct API configuration change is denied.
-T-US8-3 (T-025) | Unit/integration | Invalid routing/escalation configuration and removal of last active admin are blocked.
-T-BR11-1 | Integration | Configuration, assignment, response, escalation and permission changes create audit events.
-T-BR13-1 | Security/integration Only authorised administrators change roles, permissions, routing, categories and escalation paths.
-T-BR14-1 | Integration | Pilot configuration contains IT, Facilities/Maintenance and Administration only unless approved expansion.
-T-SEC-11a/b | Security | Allow platform administrator valid config; deny non-admin/invalid/final-admin removal.
-T-SEC-12a/b | Security | Allow authorised audit reviewer; deny others and suppress secrets/unnecessary personal data.
-T-SEC-13a/b | Security | Allow approved role/permission changes with audit; deny non-admin privilege changes.
-T-EDGE-1 (EC1) | Integration | Department deactivation is blocked or requires reassignment of open requests before completion.
+#### Step 1: Write the failing tests first (Red)
+
+| Test ID | Level | Purpose / expected behaviour |
+| --- | --- | --- |
+| T-US8-1 (T-023) | Integration | Valid configuration change is saved and audit event records actor/time. |
+| T-US8-2 (T-024) | Security | Non-admin direct API configuration change is denied. |
+| T-US8-3 (T-025) | Unit/integration | Invalid routing/escalation configuration and removal of last active admin are blocked. |
+| T-BR11-1 | Integration | Configuration, assignment, response, escalation and permission changes create audit events. |
+| T-BR13-1 | Security/integration | Only authorised administrators change roles, permissions, routing, categories and escalation paths. |
+| T-BR14-1 | Integration | Pilot configuration contains IT, Facilities/Maintenance and Administration only unless approved expansion. |
+| T-SEC-11a | API / authorization | Permit a platform administrator to make a valid in-scope configuration change. |
+| T-SEC-11b | API / authorization | Deny non-admin or invalid changes, including removal of the last active administrator where applicable. |
+| T-SEC-12a | API / authorization | Permit an explicitly authorised reviewer to read in-scope audit events. |
+| T-SEC-12b | API / authorization | Deny unauthorised audit access or disclosure of secrets or unnecessary personal data. |
+| T-SEC-13a | API / authorization | Permit authorised administrator role or permission changes and record the required audit event. |
+| T-SEC-13b | API / authorization | Deny non-admin privilege changes. |
+| T-EDGE-1 (EC1, OP18) | Integration | Department deactivation is blocked or requires reassignment of open requests before completion. |
 
 All tests listed in Step 1 are written and run first. Tests that depend on an external decision remain explicitly gated; do not replace the decision with a guessed
 default.
-Step 2: Backend (Green)
+#### Step 2: Backend (Green)
 • Implement OP18 configuration operations for departments, roles, permissions, categories, workflows, routing and escalation paths.
 • Implement department deactivation guard and reassignment workflow for EC1; do not test it before OP18 exists.
 • Validate references and active states; block invalid routing/escalation configuration and removal of final active administrator.
 • Implement append-only audit records for configuration, assignment, response, escalation, permission changes and access events.
 • Implement OP19 read-only audit search/filter/detail with permission-safe output.
-Step 3: Frontend (Green)
+#### Step 3: Frontend (Green)
 • Build S9 configuration navigation, tables, create/edit forms, validation summaries and high-impact confirmation.
 • Build S10 read-only audit search/filter/detail; export only if separately approved.
 • Complete S12 safe denial/error experience and audit visibility rules.
-Step 4: Refactor and full check
+#### Step 4: Refactor and full check
 • Refactor without changing approved behaviour; remove duplication and retain PRD terminology.
 • Run lint, type check, unit/component, database, security and integration suites; all earlier tests must remain green.
-Step 5: Manual checks (human)
+#### Step 5: Manual checks (human)
 • Verify admin-only configuration and audit access with all four synthetic roles.
 • Test department deactivation with open requests and required reassignment.
 • Verify every configuration and permission change is auditable.
-Definition of Done
+#### Definition of Done
 • Every Step 1 test passes or has a documented, approved external-dependency gate.
 • All tests from earlier phases still pass.
 • Applicable screens show normal, empty, loading, error, offline, success and access-denied states as defined in the PRD.
@@ -2317,46 +2057,41 @@ Commit message: Phase 8: governance and configuration
 
 STOP. Wait for the human to say “Start Phase 9”.
 
-Phase 9: Hardening and pilot readiness
+### Phase 9: Hardening and pilot readiness
 Goal: Complete security, privacy, accessibility, reliability and end-to-end verification across the finished MVP; no new feature
 scope.
 Covers: Hardening only; all S1–S12; SEC1–SEC15 regression; NFRs; E2E; POPIA/privacy and pilot controls.
-Step 1: Write the failing tests first (Red)
-Test ID | Level | Purpose / expected behaviour
-T-NFR-1 | Accessibility | Keyboard access, focus, contrast, labels, touch targets, responsive behaviour and chart alternatives pass.
-T-NFR-2 | Security | HTTPS configuration, safe errors, rate limits, secret handling and secure session settings pass.
-T-NFR-3 | Privacy | Approved notice, retention, data-subject process and incident contacts are enforced.
-T-NFR-4 | Reliability | Backup/restore, retry, deduplication, monitoring and failure recovery are verified.
-T-E2E-1 | E2E | Critical pilot journey works end to end with synthetic accounts.
-T-SEC-1a/b through
-T-SEC-15a/b
-Security regression All 15 allow/deny pairs pass against completed routes and direct API access.
+#### Step 1: Write the failing tests first (Red)
 
-T-EDGE-1 through
-T-EDGE-12
-Regression | All twelve individually defined edge-case tests pass after all required operations exist.
+| Test ID | Level | Purpose / expected behaviour |
+| --- | --- | --- |
+| T-NFR-1 | Accessibility | Keyboard access, focus, contrast, labels, touch targets, responsive behaviour and chart alternatives pass. |
+| T-NFR-2 | Security | HTTPS configuration, safe errors, rate limits, secret handling and secure session settings pass. |
+| T-NFR-3 | Privacy | Approved notice, retention, data-subject process and incident contacts are enforced. |
+| T-NFR-4 | Reliability | Backup/restore, retry, deduplication, monitoring and failure recovery are verified. |
+| T-E2E-1 | E2E | Critical pilot journey works end to end with synthetic accounts. |
+| All T-SEC and T-EDGE (regression) | Policy, API and integration | Re-run the individual cases owned by earlier phases; record any approved external gate explicitly. |
 
 All tests listed in Step 1 are written and run first. Tests that depend on an external decision remain explicitly gated; do not replace the decision with a guessed
 default.
-Step 2: Backend (Green)
+#### Step 2: Backend (Green)
 • Complete institution boundary, private evidence, server-side authorization, approved rate limits, safe logging and retention controls.
 • Resolve and implement POPIA/privacy notice, data retention, data-subject process, incident contacts, backup/restore and hosting
 controls before real data.
 • Run dependency/security review, secret scan, access-control review and backup/restore drill.
-Step 3: Frontend (Green)
+#### Step 3: Frontend (Green)
 • Review every S1–S12 state, responsive breakpoint, keyboard path, contrast and accessible chart alternative.
 • Complete safe denial/error experience; remove placeholder UI and unapproved actions.
-• Perform visual comparison against supplied approved design assets; if exports remain unavailable, record the gap and do not claim
-pixel-level sign-off.
-Step 4: Refactor and full check
+• Compare each screen and state against Section 7.3’s approved design exports; record any unmatched states or review gaps.
+#### Step 4: Refactor and full check
 • Refactor without changing approved behaviour; remove duplication and retain PRD terminology.
 • Run lint, type check, unit/component, database, security and integration suites; all earlier tests must remain green.
-Step 5: Manual checks (human)
-• Run complete permission allow/deny matrix and sensitive evidence route review.
+#### Step 5: Manual checks (human)
+• Run complete permission allow/deny matrix and sensitive evidence route review within Q9’s approved test scope.
 • Run secret scan including repository history; confirm no secrets in client bundle, logs or code.
 • Obtain privacy/security/governance approval before real employee data is loaded.
 • Confirm pilot scope is IT, Facilities/Maintenance and Administration.
-Definition of Done
+#### Definition of Done
 • Every Step 1 test passes or has a documented, approved external-dependency gate.
 • All tests from earlier phases still pass.
 • Applicable screens show normal, empty, loading, error, offline, success and access-denied states as defined in the PRD.
@@ -2364,81 +2099,59 @@ Definition of Done
 Commit message: Phase 9: hardening and pilot readiness
 STOP. Wait for the human to say “Start Phase 10”.
 
-Phase 10: Release
+### Phase 10: Release
 Goal: Deploy an approved build to the institution-approved environment and demonstrate readiness for the controlled pilot.
 Covers: All approved MVP features F1–F8; all screens; T-REL and full suite.
 
-Step 1: Write the failing tests first (Red)
-Test ID | Level | Purpose / expected behaviour
-T-REL-1 | Release | Fresh clone, clean install, configuration, seed/reset and full automated check succeed.
-T-REL-2 | E2E | PRD five-minute demo journey runs from start to finish.
-T-REL-3 | Security/manual Approved identity, HTTPS, privacy, backup, retention, secrets and hosting checks are complete.
-T-REL-4 | Release | Rollback and restore runbooks are available and rehearsed.
+#### Step 1: Write the failing tests first (Red)
+
+| Test ID | Level | Purpose / expected behaviour |
+| --- | --- | --- |
+| T-REL-1 | Release | Fresh clone, clean install, configuration, seed/reset and full automated check succeed. |
+| T-REL-2 | E2E | PRD five-minute demo journey runs from start to finish. |
+| T-REL-3 | Security/manual | Approved identity, HTTPS, privacy, backup, retention, secrets and hosting checks are complete. |
+| T-REL-4 | Release | Rollback and restore runbooks are available and rehearsed. |
 
 All tests listed in Step 1 are written and run first. Tests that depend on an external decision remain explicitly gated; do not replace the decision with a guessed
 default.
-Step 2: Backend (Green)
+#### Step 2: Backend (Green)
 • Configure production database, backups, monitoring, approved email and private evidence storage.
 • Configure institution-approved identity provider and deployment secrets.
 • Run final database setup and synthetic smoke tests; verify rollback and restore.
-Step 3: Frontend (Green)
+#### Step 3: Frontend (Green)
 • Deploy approved frontend and API.
 • Verify supported desktop/tablet/mobile browsers and public URLs/email links.
-Step 4: Refactor and full check
+#### Step 4: Refactor and full check
 • Refactor without changing approved behaviour; remove duplication and retain PRD terminology.
 • Run lint, type check, unit/component, database, security and integration suites; all earlier tests must remain green.
-Step 5: Manual checks (human)
+#### Step 5: Manual checks (human)
 • Run PRD demo with synthetic accounts: sign in; submit IT/Facilities request; manager acknowledges; inspect timeline and
 dual-manager notifications; flag three times; inspect escalation/audit; view dashboard, announcement, opportunity, admin routing and
 audit log.
 • Obtain pilot owner, IT, privacy/security and stakeholder sign-off.
 • Confirm support process and incident contacts.
-Definition of Done
+#### Definition of Done
 • Every Step 1 test passes or has a documented, approved external-dependency gate.
 • All tests from earlier phases still pass.
 • Applicable screens show normal, empty, loading, error, offline, success and access-denied states as defined in the PRD.
 • Manual checks are completed by a human and Section 17 is updated.
 Commit message: Phase 10: release
-STOP. Wait for the human to say “Wait for the human’s next instruction”.
+STOP. Report release evidence and any remaining gates; wait for the human’s next instruction.
 
 ## 14. Traceability matrix
 
-Feature / capability | Stories Acceptance tests | Rule tests (test IDs, not BR IDs) | Screens Operations | Phas
-e
-F1 Operational requests US1 | T-001–003 / T-US1-1–3 T-BR1-1; T-SEC-1a/b | S5 | OP1 | 3
-F2 Tracking and
-communication
-US2 | T-004–006 / T-US2-1–3 T-BR3-1; T-BR5-1; T-SEC-2a/b;
-T-SEC-3a/b; T-SEC-4a/b; T-SEC-5a/b
-S3, S4 | OP2, OP3, OP6, OP7 4
-
-F3 Recommended routing US3 | T-007–009 / T-US3-1–3 T-BR2-1; T-SEC-1a/b; T-SEC-3a/b | S5 | OP4, OP5 | 4
-F4 Reminders, estimates,
-escalation
-US4 | T-010–013 / T-US4-1–4 T-BR4-1; T-BR6-1; T-BR7-1; T-BR8-1;
-T-BR9-1; T-SEC-4a/b; T-SEC-5a/b
-S4, S8 | OP9–OP12 | 5
-
-F5 Dashboards | US5 | T-014–016 / T-US5-1–3 T-BR10-1; T-SEC-6a/b | S2, S3 | OP13 | 6
-F6 Announcements/discu
-ssions
-US6 | T-017–019 / T-US6-1–3 T-BR12-1; T-SEC-7a/b; T-SEC-8a/b | S6 | OP14, OP15 | 7
-
-F7 Opportunities | US7 | T-020–022 / T-US7-1–3 T-BR12-1; T-SEC-9a/b; T-SEC-10a/b | S7 | OP16, OP17 | 7
-F8 Configurable
-governance
-US8 | T-023–025 / T-US8-1–3 T-BR11-1; T-BR13-1; T-BR14-1;
-T-SEC-11a/b; T-SEC-12a/b; T-SEC-13a/b
-S9, S10 OP18, OP19 | 8
-
-Profile preferences | — | T-OP20-1 | T-SEC-14a/b | S11 | OP20 | 1
-Tenant boundary / data
-security
-— | T-TENANT-1; T-DB-1–4 T-SEC-15a/b | All data
-resources
-All resource
-repositories
-2
+| Feature / capability | Story | Acceptance tests | Rule tests | Screens | Operations | Phase |
+| --- | --- | --- | --- | --- | --- | --- |
+| F1 Operational requests | US1 | T-001–003 / T-US1-1–3 | T-BR1-1; T-SEC-1a, T-SEC-1b | S5 | OP1 | 3 |
+| F2 Tracking and communication | US2 | T-004–006 / T-US2-1–3 | T-BR3-1; T-BR5-1; T-SEC-2a/b–T-SEC-5a/b | S3, S4 | OP2, OP3, OP6, OP7, OP8; OP21 only if Q9 clears | 4 |
+| F3 Recommended routing | US3 | T-007–009 / T-US3-1–3 | T-BR2-1; T-SEC-1a/b; T-SEC-3a/b | S5 | OP4, OP5 | 4 |
+| F4 Reminders, estimates and escalation | US4 | T-010–013 / T-US4-1–4 | T-BR4-1; T-BR6-1–T-BR9-1; T-SEC-4a/b; T-SEC-5a/b | S4, S8 | OP9–OP12 | 5 |
+| F5 Dashboards | US5 | T-014–016 / T-US5-1–3 | T-BR10-1; T-SEC-6a/b | S2, S3 | OP13 | 6 |
+| F6 Announcements | US6 | T-017–019 / T-US6-1–3 | T-BR12-1; T-SEC-7a/b; T-SEC-8a/b | S6 | OP14, OP15 | 7 |
+| F7 Opportunities | US7 | T-020–022 / T-US7-1–3 | T-BR12-1; T-SEC-9a/b; T-SEC-10a/b | S7 | OP16, OP17 | 7 |
+| F8 Governance | US8 | T-023–025 / T-US8-1–3 | T-BR11-1; T-BR13-1; T-BR14-1; T-SEC-11a/b–T-SEC-13a/b | S9, S10 | OP18, OP19 | 8 |
+| Profile and settings | — | T-OP20-1 | T-SEC-14a, T-SEC-14b | S11 | OP20, read-only with sign-out | 1 |
+| Tenant and data boundary | — | T-TENANT-1; T-DB-1–4 | T-SEC-15a, T-SEC-15b | All data screens | All resource repositories | 2 |
 
 Rule-test inventory
 PRD rule | Rule test ID | Phase / assertion
@@ -2469,6 +2182,18 @@ T-C-7 | Confirmation modal | Phase 7
 T-C-8 | Offline banner | Phase 1
 T-C-9 | Form field / validation | Phase 1 and Phase 3
 T-C-10 | Loading skeleton | Phase 1
+
+### Milestone traceability
+
+| PRD milestone | Phase or evidence | Completion boundary |
+| --- | --- | --- |
+| M0 Concept | PRD Section 1 | Product scope recorded |
+| M1 PRD | PRD approval record | Product-owner approval recorded; not pilot approval |
+| M2 Design | Section 7.3 and PRD Section 8.3 | S1–S12 design sign-off recorded; browser/accessibility checks still required |
+| M3 Build plan | Sections 4, 6 and 13–15, plus `.env.example` | Phase, test and environment mapping available |
+| M4 MVP build | Phases 1–8, T-001–T-025 and Section 17 | Verify against the approved test environment; gated features are not claimed complete |
+| M5 Pilot readiness | Phases 9–10, T-NFR and T-REL, Section 18 | Release remains blocked until approvals and manual evidence are recorded |
+| M6 Pilot evaluation | PRD G1–G4 and Q12/Q23 | After the approved pilot, compare metrics and staff feedback; no inferred result |
 
 ## 15. Acceptance test and edge-case checklist
 
@@ -2502,19 +2227,20 @@ action.
 • T-025 / T-US8-3: Invalid routing/escalation configuration and last-admin removal are blocked with correction guidance.
 
 Edge cases EC1–EC12 — each listed and traceable individually
-Test ID | Build phase | Expected behaviour
-T-EDGE-1 (EC1) | Phase 8 | Department deactivation is blocked or requires reassignment of open requests.
-T-EDGE-2 (EC2) | Phase 4 | Missing requester/receiving manager follows approved fallback or blocks/alerts; warning is logged.
-T-EDGE-3 (EC3) | Phase 3 | Repeated submit during slow network does not create duplicate requests.
-T-EDGE-4 (EC4) | Phase 5 | Email provider outage does not undo saved request; retry is safe.
-T-EDGE-5 (EC5) | Phase 5 | Concurrent third flags create exactly one escalation event.
-T-EDGE-6 (EC6) | Phase 5 | Sparse/skewed history suppresses unreliable estimate.
-T-EDGE-7 (EC7) | Phase 2 / 4 | Disallowed evidence type/size is rejected safely; storage path is not exposed.
-T-EDGE-8 (EC8) | Phase 6 | Sensitive records are suppressed/aggregated under approved privacy rules.
-T-EDGE-9 (EC9) | Phase 4 | Access revoked during an open page denies subsequent server actions.
-T-EDGE-10 (EC10) | Phase 4 | Reopening after resolution records actor, time and reason and returns to an allowed active status.
-T-EDGE-11 (EC11) | Phase 5 | Duplicate scheduled reminder run is deduplicated by request, reminder type and scheduled time.
-T-EDGE-12 (EC12) | Phase 7 | Opportunity closing state is rechecked before action; user is told it is no longer open.
+| Test ID | Build phase | Expected behaviour |
+| --- | --- | --- |
+| T-EDGE-1 (EC1) | Phase 8 (OP18) | Department deactivation is blocked or requires reassignment of open requests. |
+| T-EDGE-2 (EC2) | Phase 4 | Missing requester/receiving manager follows approved fallback or blocks/alerts; warning is logged. |
+| T-EDGE-3 (EC3) | Phase 3 | Repeated submit during slow network does not create duplicate requests. |
+| T-EDGE-4 (EC4) | Phase 5 | Email provider outage does not undo saved request; retry is safe. |
+| T-EDGE-5 (EC5) | Phase 5 | Concurrent third flags create exactly one escalation event. |
+| T-EDGE-6 (EC6) | Phase 5 | Sparse/skewed history suppresses unreliable estimate. |
+| T-EDGE-7 (EC7) | Phase 4 (OP21, Q9 gated) | Disallowed evidence type/size is rejected safely; storage path is not exposed. Phase 2 verifies metadata access policy, not uploads. |
+| T-EDGE-8 (EC8) | Phase 6 | Sensitive records are suppressed/aggregated under approved privacy rules. |
+| T-EDGE-9 (EC9) | Phase 4 | Access revoked during an open page denies subsequent server actions. |
+| T-EDGE-10 (EC10) | Phase 4 (OP7) | An authorised requester submits a reasoned reopen request; record actor/time without reopening automatically. An authorised manager can then confirm and transition it to an allowed active status. Retain history and reject invalid transitions. |
+| T-EDGE-11 (EC11) | Phase 5 | Duplicate scheduled reminder run is deduplicated by request, reminder type and scheduled time. |
+| T-EDGE-12 (EC12) | Phase 7 | Opportunity closing state is rechecked before action; user is told it is no longer open. |
 
 NFR and final acceptance
 • PRD Section 9.4: keyboard access, focus, contrast, labels, touch targets and chart alternatives are verified manually.
@@ -2524,7 +2250,7 @@ NFR and final acceptance
 
 ## 16. Final release checklist
 
-• All ten phases are complete; all applicable boxes in Sections 13 and 15 are ticked.
+• All ten phases are complete; record evidence for every applicable item in Sections 13 and 15.
 • Clean install from fresh clone succeeds; full check and E2E suite pass.
 • Release build deploys only to institution-approved hosting/data region and supported browsers.
 • PRD demo script runs end-to-end using synthetic accounts.
@@ -2558,15 +2284,28 @@ are answered directly; Q1–Q14 and Q17–Q28 are resolved by the corresponding 
 direction to exercise engineering judgment, Phase 2 selected and implemented a signed-claim contract for Q29. The owner authorized
 deployment to a dedicated isolated test project; its migrations, synthetic seed and rollback-only policy test have been exercised there.
 The actual institutional issuer, audience, signature/JWKS trust configuration and provisioning process still require confirmation before
-real-user use. Conditional operational gates remain: do not activate an external provider, use real data, enable deferred functionality,
-or deploy beyond the isolated test project before the specific manual approval listed in the relevant proposal.
-# Decision required | Source / phase | Decision owner | Status / answer
+real-user use. Conditional operational gates remain; the granular decisions below are authoritative.
+
+| Still needs approval or validation | Decision owner | Work it gates |
+| --- | --- | --- |
+| Q1/Q29: institutional issuer, audience/JWKS and account provisioning | Institution IT/identity, security | Real sign-in, staff access and pilot release |
+| Q2/Q3: production project/region, hosting, backups and restore evidence | Institution IT/technical owner | Production provisioning and release |
+| Q4–Q6: email provider, reminder schedules, escalation routing and estimate methodology | IT/communications, pilot managers and data lead | External mail, scheduled reminders/recipient delivery and numerical estimates |
+| Q7/Q21/Q22/Q30: publication copy/limits, discussion moderation/retention, external link allowlist | Content owner, HR/communications; IT/security for links | Affected publication behavior, discussions and real-user external opportunity links |
+| Q8/Q20/Q23: further closure/status policy and dashboard time windows, thresholds and baselines | Pilot department leads and sponsor | Any transition/metric beyond the approved interim behavior |
+| Q9/Q10: private evidence handling and institution privacy/retention/incident process | Security, privacy/legal and pilot departments | Evidence upload and real staff data |
+| Q11/Q19: sensitive permission approvals and rate/session policy | Governance and security owners | Policy-dependent admin grants and institutional enforcement |
+| Q12–Q14: pilot measures, actual institution content and human accessibility/support checks | Pilot sponsor, product owner and IT/accessibility | Final programme sign-off |
+| Q28: editable profile fields | Product and relevant policy owner | Any write path or save action in S11; read and sign-out are already approved |
+
+Record the approver, date and affected decision in this section when evidence arrives. Do not treat a passing test, prior isolated deployment or visual sign-off as a new approval.
+**Detailed decision register: decision, source/phase, owner and answer**
 1 Which institutional identity protocol/provider and account
 provisioning/test process are approved?
 PRD OQ1; S1; Phase 1 | Institution IT/identity team | Owner-approved proposal #1: provider-neutral OIDC adapter for Phase 1; select the institutional provider before provider-specific integration.
 
 2 Which Supabase project/region and database setup are approved?
-PRD OQ2; data layer; Phase 2 Technical owner | Owner-approved proposal #2: Supabase PostgreSQL with separate development and production projects; use only an institution-approved region, confirmed before provisioning. The owner reports the Phase 1 hosted test project is provisioned in an approved region (region name not recorded); local configuration and health-check RPC are needed before T-SETUP-3/full check. See Q26 for access/security.
+PRD OQ2; data layer; Phase 2 Technical owner | Owner-approved proposal #2: Supabase PostgreSQL with separate development and production projects; use only an institution-approved region, confirmed before provisioning. The isolated Phase 1/2 test project was previously validated (see Section 17). T-SETUP-3 requires configuration and the health RPC in the authorised isolated project; the offline check is separate. See Q26 for access/security.
 
 3 Which hosting provider, data region, backup policy and
 deployment process are approved?
@@ -2656,7 +2395,7 @@ root/workspace setup?
 Sections 4–5 | Technical owner | Answered: https://github.com/Owethudev/Juune-University-Operations-Accountability-Platform.git;
 workspace root is the repository root.
 
-# Decision required | Source / phase | Decision owner | Status / answer
+**Detailed decision register: decision, source/phase, owner and answer**
 17 What exact request reference format is approved?
 JU-000123 is only a proposed example.
 PRD request reference; OP1;
@@ -2738,7 +2477,7 @@ PRD S7; BR12; Phase 7 | Institutional IT/security and HR/communications
 owner | Until an approved host list and owner are provided, the implementation enforces HTTPS and rejects local/IP/user-info URLs but does not claim that any external domain is institution-approved. Limit use to synthetic testing; do not activate real-user opportunity publishing with external links before the allowlist is approved.
 
 Design-reference clarification (Q15)
-• The S1–S12 screen exports and the global DESIGN.md are available under docs/designs/stitch_juune_university_operations_platform/.
+• The S1–S12 screenshot and HTML exports and the global style guide are linked in [Section 7.3](#73-screens). Q15 is closed.
 • Per-screen functional and state specifications remain in PRD Section 8.3.
 • The product owner confirmed S1–S12 design sign-off on 08 Nov 2026.
 • Q25 is resolved by the owner-approved proposal #25: screen sign-off is visual only; unapproved example content remains illustrative.
@@ -2850,29 +2589,8 @@ v1.16 | 08 Nov 2026 Under the owner's later authorization to exercise engineerin
 v1.17 | 08 Nov 2026 Recorded deployment to the isolated synthetic test project, passing PostgreSQL migration/seed/RLS validation, the tenant-audit follow-up migration and full local check; human manual review and institutional issuer validation remain gates.
 v1.18 | 08 Nov 2026 Recorded Phase 7 content implementation and isolated hosted validation; added Q30 to gate external opportunity links on an institution-approved host allowlist.
 
+v1.19 | 08 Dec 2026 | Consolidated the plan, attached existing screen exports and made policy, API and release gates explicit. | Address mentor feedback without expanding scope.
+
 ## Coding-agent handoff prompt
 
-Act as a senior software engineer preparing and executing a build plan for an AI coding agent for the Juune University Operations &
-Accountability Platform. Use the supplied IMPLEMENTATION_PLAN template, this revised implementation plan, the PRD and the
-available Stitch style guide/design references. Copy the template’s Section 2 rules word for word. Preserve Sections 0–19 in order
-and remove all template brackets and fill-in guidance. Store IMPLEMENTATION_PLAN.md at the repository root, not under docs/.
-• Use stable PRD IDs everywhere: F#, US#, S#, M#, BR#, OP#, SEC#, T- and EC#. Map every requirement to a phase, test and
-screen.
-• Keep non-goals and future features in Deferred; do not add unapproved functionality.
-• Follow TDD for every task: write and run the failing test first, implement the smallest passing change, refactor, run all earlier tests,
-manually verify and stop for approval.
-• Follow the phase order in Section 13: Foundation → Data and security (all PostgreSQL tables, schemas, indexes, seed data, no UI) → feature
-phases with at most two features → F8 Governance → separate Hardening → Release.
-• Include every T-SEC allow/deny pair, every T-BR rule test, every T-C component test in a phase Step 1 table, and every T-EDGE test
-individually in Section 15.
-• Implement OP20 profile read and the complete S11 screen with read-only fields/sign-out for Phase 1; do not expose preference editing until fields are approved.
-• Keep secrets out of source code and frontend bundles. Treat VITE_ variables as public. Use backend environment
-variables/approved secret manager.
-• Enforce authorization server-side for UI and direct API calls. Include allow and deny tests for every permission and tenant boundary.
-
-• Use only supplied design files/links. If a screen export is missing, name the PRD screen specification and mark pixel-level design
-sign-off pending; never fabricate a file or URL.
-• List unresolved questions in Section 18 with decision owner and phase gate. Do not replace missing decisions with “not specified” and
-do not guess; stop when the plan’s approval gate requires it.
-• Keep a progress log with actual test counts, commit hashes and manual-check status. Do not claim tests or implementation are
-complete until verified.
+See [the copy-ready coding-agent prompt](docs/CODING_AGENT_PROMPT.md).

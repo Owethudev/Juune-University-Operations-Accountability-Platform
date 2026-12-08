@@ -6,7 +6,8 @@
     "dev": "vite --host 0.0.0.0",
     "test:unit": "vitest run",
     "typecheck": "tsc --noEmit",
-    "build": "vite build"
+    "build": "vite build",
+    "preview": "vite preview"
   },
   "dependencies": {
     "react": "^19.0.0",

@@ -16,10 +16,23 @@ developer configuration or substitute synthetic production settings.
 
 | Test | Status | Evidence or remaining gate |
 |---|---|---|
-| T-REL-1: clean install and automated checks | Local checks pass; environment setup is incomplete | `npm ci` and `npm run check` pass locally. The Vercel failure reported for commit `38b3053` was caused by the production Vite config importing `vitest/config`; Vite and Vitest settings are now separated so a production frontend build does not load Vitest. The backend now has a production start script and honors the platform port/interface. A fresh-clone run and approved environment configuration/seed validation have not been completed. No hosted database was changed. |
-| T-REL-2: PRD five-minute demo | Isolated demo mode implemented and core API journey tested; deployed browser journey not yet run | Configure the in-memory demo deployment and run all browser steps below. The ordinary production authenticator remains fail-closed and unchanged. |
+| T-REL-1: clean install and automated checks | Isolated build checks available; release environment remains unapproved | Run `npm ci` and `npm run check:offline` on a fresh checkout. This runs lint, type checks, unit tests, SQL file contract checks, isolated API integration, and both production builds. Separately run `npm run check` and the SQL policy suites against the approved isolated Supabase environment; CI does not validate live policies or database connectivity. |
+| T-REL-2: PRD five-minute demo | Local production-build smoke automated; full deployed journey pending | `npm run test:e2e` covers employee sign-in, request creation and detail, read-only profile and sign-out, and admin governance and audit in desktop and mobile Chromium. It runs against a disposable, in-memory backend and does not complete the full hosted manager/escalation journey below. |
 | T-REL-3: security and institutional approvals | Incomplete | HTTPS/public-host checks, privacy/security/governance approvals, backup and retention validation, secrets review in the release environment, and hosting sign-off must be recorded by their institutional owners. |
 | T-REL-4: rollback and restore | Runbooks written; rehearsal not done | Follow [ROLLBACK.md](./ROLLBACK.md) and [RESTORE.md](./RESTORE.md) in an approved isolated environment. Record evidence and approvals; never rehearse against production. |
+
+## Reproduce the isolated checks
+
+Use Node 22.12 or newer. From the repository root:
+
+```sh
+npm ci
+npm run check:offline
+npx playwright install chromium
+npm run test:e2e
+```
+
+The browser suite starts a synthetic backend on port 4100 and serves a production frontend build on port 4173. Do not point the suite at a live application. It needs no institutional data, Supabase keys, or identity provider. If the browser download is unavailable and you already have a compatible Chromium, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its binary path.
 
 ## Backend service commands
 
