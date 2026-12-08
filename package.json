@@ -18,7 +18,10 @@
     "lint": "eslint backend frontend eslint.config.js",
     "typecheck": "npm run typecheck --workspace backend && npm run typecheck --workspace frontend",
     "build": "npm run build --workspace backend && npm run build --workspace frontend",
-    "check": "npm run lint && npm run typecheck && npm run test:unit && npm run test:db && npm run test:integration && npm run build"
+    "check": "npm run lint && npm run typecheck && npm run test:unit && npm run test:db && npm run test:integration && npm run build",
+    "check:offline": "npm run lint && npm run typecheck && npm run test:unit && npm run test:db-contracts && npm run test:integration && npm run build",
+    "test:e2e": "npm run build --workspace backend && playwright test",
+    "test:db-contracts": "npm run test:db-contracts --workspace backend"
   },
   "overrides": {
     "@typescript-eslint/typescript-estree": {
@@ -27,6 +30,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
+    "@playwright/test": "1.65.2",
     "@testing-library/jest-dom": "^6.0.0",
     "@testing-library/react": "^16.0.0",
     "@types/express": "^5.0.0",

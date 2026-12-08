@@ -5,8 +5,8 @@
 A centralized digital workplace for university staff and management
 
 Document field | Value
-Version | v1.0 — Initial completed draft
-Status | Draft — ready for stakeholder review; not yet approved
+Version | v1.16 — Consolidated project requirements and implementation references
+Status | Product and designs approved 08 Nov 2026; institutional pilot gates remain
 Prepared | 28 October 2026
 Product owner | Not supplied
 Institution / course / reviewer | Not supplied
@@ -24,11 +24,11 @@ the concept document.
 
 Field | Details
 Product | Juune University Operations & Accountability Platform
-Version | v1.0
-Status | Draft for review
+Version | v1.16
+Status | Product scope approved; pilot release not approved
 Primary platform | Responsive web application
 Initial pilot | IT, Facilities/Maintenance and Administration
-Confirmed stack | React + Vite + Tailwind CSS; Node.js + Express; MongoDB
+Confirmed stack | React + Vite + Tailwind CSS; Node.js + Express; Supabase PostgreSQL (see owner-directed stack update)
 Authentication | Institutional accounts
 Notifications | In-app, email, scheduled email summaries/reminders
 Integration approach | Standalone pilot, designed for future integrations
@@ -793,9 +793,7 @@ combinations before approval.
 
 # 10. Data model
 
-Proposed MongoDB document model. Use ObjectId references or stable IDs, schema validation, timestamps and indexes.
-Apply access checks in server services/controllers for every read and write. Field-level privacy and retention rules require
-institutional approval.
+The tables below describe logical entities and field rules, not the physical schema. Treat legacy ObjectId and document terms as logical references only. Use the checked-in Supabase/PostgreSQL migrations and the implementation plan’s Section 8 for relational types, constraints and indexes. Enforce access checks in Express and PostgreSQL RLS. Field-level privacy and retention rules still require institutional approval.
 
 10.x Entity: User
 Institutional staff account
@@ -1278,7 +1276,7 @@ utils/ shared safe utilities
 tests/
 docs/
 PRD.md
-MASTER.md
+IMPLEMENTATION_PLAN.md
 security-and-privacy.md
 runbooks/
 
@@ -1462,10 +1460,7 @@ OQ1 Which identity protocol/provider implements “institutional accounts” (e.
 login portal, or approved local account process)?
 Institution IT/identity team; before
 authentication build.
-OQ2 Which MongoDB hosting option is approved, and should the backend use Mongoose or the native
-driver?
-Technical owner; before data-layer
-build.
+OQ2 Which Supabase/PostgreSQL project settings, hosting region and backup policy are approved for production? See implementation-plan Q2/Q26 for the approved isolated test approach and remaining production decisions.
 OQ3 Which hosting provider, data region, backup policy and deployment process are approved? | Institution/technical owner; before
 deployment.
 OQ4 Which transactional email provider, sender domain and delivery monitoring approach will be used? Institution IT/communications;
@@ -1515,15 +1510,15 @@ Source concept document | Complete
 
 M1 — PRD approved Stakeholders resolve blocking questions, review metrics and approve
 PRD.
-Approved PRD and change log TBD
+Approved by product owner 08 November 2026; pilot approval remains separate.
 
 M2 — Design ready | Style guide and all S1–S12 screen states reviewed for consistency,
 responsive behaviour and accessibility.
-Design file and review checklist TBD
+S1–S12 exports approved 08 November 2026. Full browser/accessibility checks remain separate.
 
-M3 — Build plan ready MASTER.md maps every F#, BR#, US#, S#, T- and environment variable
+M3 — Build plan ready IMPLEMENTATION_PLAN.md maps every F#, BR#, US#, S#, T- and environment variable
 to implementation steps.
-MASTER.md and .env.example
+IMPLEMENTATION_PLAN.md and .env.example
 review
 TBD
 
@@ -1556,13 +1551,13 @@ For each S# screen, provide the persona/role, screen inventory, full specificati
 Require Normal, Empty, Loading, Error, Offline and Success states where applicable. Do not allow unapproved features or new
 screen elements.
 
-Step 2 — Generate MASTER.md
+Step 2 — Generate IMPLEMENTATION_PLAN.md
 Ask the coding assistant to build a phased plan using every feature, rule, story, screen, test and environment variable in this
 PRD. Include the data model, permissions, routing rules, status transitions, audit trail, error messages, seed data and Definition
 of Done for each phase.
 
 Step 3 — Build phase by phase
-• Read MASTER.md and docs/PRD.md before coding.
+• Read IMPLEMENTATION_PLAN.md and docs/PRD.md before coding.
 • Build only the requested phase; do not add features or remove agreed behaviour.
 • Use thin controllers and service/repository separation; enforce authorization on the server.
 • Run tests and the application after each phase; list anything not completed and stop.
@@ -1572,25 +1567,7 @@ Step 4 — Final comparison
 Compare the built app against Sections 6, 8 and 9. List every mismatch, fix the PRD first if the specification is unclear,
 regenerate affected screens if necessary, and re-test.
 
-Recommended phased build sequence
-
-Phase | Scope | Definition of done
-Phase 1 | Project foundation, configuration, institutional auth
-integration boundary, role checks and audit foundation.
-App runs; environment validation works; unauthorized API tests
-pass; no secrets committed.
-Phase 2 | F1 requests, F2 tracking/history and F3 routing. | Employee submits request; routing is correctable; timeline and
-access checks pass.
-Phase 3 | F4 reminders, estimates, notifications and escalation. | In-app/email events work; third flag creates one escalation;
-estimates are suppressed without adequate data.
-Phase 4 | F5 dashboards and reporting. | Role scopes enforced; filters, empty states and baseline metrics
-validated.
-Phase 5 | F6 announcements and F7 opportunities. | Publishing permissions, audience visibility, expiry and responsive
-screens pass.
-Phase 6 | F8 configuration/governance, security hardening and pilot
-readiness.
-Configuration and audit events pass; privacy, backup, restore,
-accessibility and end-to-end checks approved.
+**Authoritative phased build sequence:** see [Implementation Plan Section 13](../IMPLEMENTATION_PLAN.md#13-phases). Use Foundation, Data and security (no UI), feature phases of at most two features, then separate Hardening and Release. F8 is separate from Hardening. See [the coding-agent prompt](CODING_AGENT_PROMPT.md) for test-first phase, traceability and handoff rules.
 
 # 15. Submission checklist
 
@@ -1613,10 +1590,9 @@ Technical | Stack, architecture, permissions matrix, environment variables, fold
 Security/privacy | Authorization, sensitive access, audit, evidence and privacy requirements documented.
 Open questions | Unresolved decisions are visible and assigned a suggested owner/timing.
 Milestones | Definitions of done included; target dates remain TBD rather than invented.
-Approval | Stakeholder review and approval still required before implementation begins.
+Approval | Product owner approved the PRD and visual designs on 08 November 2026. Institutional approval is still required for dependent features and pilot release.
 
-Current completion state: the PRD is fully drafted for review, but not Approved. Resolve the blocking open questions
-and complete stakeholder sign-off before treating it as a build-ready final specification.
+Current completion state: owner-approved synthetic build scope with open institutional release gates. See the [decision register](../IMPLEMENTATION_PLAN.md#18-clarifications-needed).
 
 # 16. Glossary
 
@@ -1653,9 +1629,9 @@ End of PRD — Juune University Operations & Accountability Platform — v1.0 Dr
 
 # Juune University Operations & Accountability Platform
 
-PRODUCT REQUIREMENTS DOCUMENT — REVISION 1.1 ADDENDUM
+PRODUCT REQUIREMENTS DOCUMENT — REVISIONS AND OWNER DECISIONS
 
-Prepared for: Owethu Jezile | Revision date: 04 November 2026 | Status: Draft — owner approval still required
+Prepared for: Owethu Jezile. Original addendum: 04 November 2026. Owner approvals: 08 November 2026. Latest consolidation: 08 December 2026.
 
 ## Purpose and precedence
 
@@ -1674,48 +1650,34 @@ through T-SEC-15a/b) and all 10 shared components (T-C-1 through T-C-10).
 • Confirms EC10 as a required reopen-after-resolution case and requires its own test T-EDGE-10.
 • Aligns implementation phases to Foundation → Data and security → feature phases of at most two features → F8 Governance →
 separate Hardening → Release.
-• Records the design references that are actually available and distinguishes the global style guide/PRD screen specifications from
-individual Stitch screen exports, which were not supplied with this revision.
+• Links all approved Stitch screens and distinguishes visual approval from institutional approval of example content.
 
 ## 2. Screen design reference register (S1–S12)
 
-The supplied source set for this revision contained the feedback PDF, the submitted implementation-plan PDF and PRD v1.0 PDF.
-It did not contain individual Stitch screen export images or share links. The available global design reference is the Library file
-Juune_Stitch_Style_Guide_and_Prompts.pdf; the authoritative per-screen functional layouts and required states are the screen
-specifications in PRD Section 8.3. The table below is a traceable register, not a claim that image exports exist.
-Screen ID Screen | Available design reference | Export status
-S1 | Sign in | PRD 8.3 S1; global style guide/prompt PDF | Individual export not supplied
-S2 | Home / role dashboard | PRD 8.3 S2; global style guide/prompt PDF | Individual export not supplied
-S3 | My Requests / Request Queue | PRD 8.3 S3; global style guide/prompt PDF | Individual export not supplied
-S4 | Request Detail | PRD 8.3 S4; global style guide/prompt PDF | Individual export not supplied
-S5 | New Request | PRD 8.3 S5; global style guide/prompt PDF | Individual export not supplied
-S6 | Announcements | PRD 8.3 S6; global style guide/prompt PDF | Individual export not supplied
-S7 | Opportunities | PRD 8.3 S7; global style guide/prompt PDF | Individual export not supplied
-S8 | Notifications | PRD 8.3 S8; global style guide/prompt PDF | Individual export not supplied
-S9 | Admin Console / Configuration | PRD 8.3 S9; global style guide/prompt PDF | Individual export not supplied
-S10 | Audit Log | PRD 8.3 S10; global style guide/prompt PDF | Individual export not supplied
-S11 | Profile & Settings | PRD 8.3 S11; global style guide/prompt PDF | Individual export not supplied
-S12 | Access Denied / Error | PRD 8.3 S12; global style guide/prompt PDF | Individual export not supplied
+The S1–S12 exports and [Stitch style guide](designs/stitch_juune_university_operations_platform/juune_university_operations/DESIGN.md) are checked into this repository. The product owner approved them on 08 November 2026 (M2, Q15). Use Section 8.3 for functional requirements and the exports for visual reference. Mock identities, policy copy and settings remain illustrative (Q25).
 
-Design implementation rule
-• Use the PRD Section 8.3 screen specification and global style guide as the current functional/design-direction source.
-• Do not invent a Stitch share URL, exported filename or visual element. Do not describe any individual screen export as supplied
-unless the actual file/link is added to the project.
-• Pixel-level visual sign-off remains part of milestone M2 — Design ready. The project owner/design owner must attach the S1–S12
-exports or approved links and review responsive states, accessibility and consistency before design sign-off.
-
-Subsequent owner update (08 November 2026): S1–S12 exports and the global DESIGN.md are now present under
-docs/designs/stitch_juune_university_operations_platform/. The product owner approved the screen designs. This does not by itself
-approve illustrative names, contact details, institutional policies, sample data or preference controls shown in the exports; see the
-implementation plan's Section 18 Q25.
+| Screen ID | Screen | Approved export |
+| --- | --- | --- |
+| S1 | Sign in | [Screenshot](designs/stitch_juune_university_operations_platform/s1_sign_in/screen.png) · [HTML](designs/stitch_juune_university_operations_platform/s1_sign_in/code.html) |
+| S2 | Home / role dashboard | [Screenshot](designs/stitch_juune_university_operations_platform/s2_home_role_dashboard/screen.png) · [HTML](designs/stitch_juune_university_operations_platform/s2_home_role_dashboard/code.html) |
+| S3 | My Requests / Request Queue | [Screenshot](designs/stitch_juune_university_operations_platform/s3_my_requests_request_queue/screen.png) · [HTML](designs/stitch_juune_university_operations_platform/s3_my_requests_request_queue/code.html) |
+| S4 | Request Detail | [Screenshot](designs/stitch_juune_university_operations_platform/s4_request_detail/screen.png) · [HTML](designs/stitch_juune_university_operations_platform/s4_request_detail/code.html) |
+| S5 | New Request | [Screenshot](designs/stitch_juune_university_operations_platform/s5_new_request/screen.png) · [HTML](designs/stitch_juune_university_operations_platform/s5_new_request/code.html) |
+| S6 | Announcements | [Screenshot](designs/stitch_juune_university_operations_platform/s6_announcements/screen.png) · [HTML](designs/stitch_juune_university_operations_platform/s6_announcements/code.html) |
+| S7 | Opportunities | [Screenshot](designs/stitch_juune_university_operations_platform/s7_opportunities/screen.png) · [HTML](designs/stitch_juune_university_operations_platform/s7_opportunities/code.html) |
+| S8 | Notifications | [Screenshot](designs/stitch_juune_university_operations_platform/s8_notifications/screen.png) · [HTML](designs/stitch_juune_university_operations_platform/s8_notifications/code.html) |
+| S9 | Admin Console / Configuration | [Screenshot](designs/stitch_juune_university_operations_platform/s9_admin_console_configuration/screen.png) · [HTML](designs/stitch_juune_university_operations_platform/s9_admin_console_configuration/code.html) |
+| S10 | Audit Log | [Screenshot](designs/stitch_juune_university_operations_platform/s10_audit_log/screen.png) · [HTML](designs/stitch_juune_university_operations_platform/s10_audit_log/code.html) |
+| S11 | Profile & Settings | [Screenshot](designs/stitch_juune_university_operations_platform/s11_profile_settings/screen.png) · [HTML](designs/stitch_juune_university_operations_platform/s11_profile_settings/code.html) |
+| S12 | Access Denied / Error | [Screenshot](designs/stitch_juune_university_operations_platform/s12_access_denied_error/screen.png) · [HTML](designs/stitch_juune_university_operations_platform/s12_access_denied_error/code.html) |
 
 ## 3. Profile preferences and OP20 clarification
 
-OP20 — Read/update profile preferences is a required MVP backend operation, not a blanket reference to navigation. The full S11
+OP20 is a required MVP backend operation. Its approved foundation scope is own-profile read and sign-out, not preference writes. The full S11
 Profile & Settings screen is included in Phase 1 Foundation. The product owner resolved Q28 by approving read-only own-profile fields
 and sign-out only for Phase 1; no editable preference fields or save action are exposed until separately approved. A user must never be
 able to self-assign or change their role, department or institution scope. Sign-out clears local session state and returns the user to S1.
-• Operation: OP20 — Read/update profile preferences.
+• Operation: OP20 — Read own profile via `GET /api/v1/profile`; preference writes remain gated and sign-out stays available.
 • Screen: S11 — Profile & Settings.
 • Permission: SEC14; T-SEC-14a allows reading the user's own profile; T-SEC-14b denies unsupported profile/preference writes,
 including role/department changes.
@@ -1793,7 +1755,7 @@ T-EDGE-6 | EC6 — Sparse/skewed history | Suppress unreliable estimate.
 T-EDGE-7 | EC7 — Evidence not permitted | Reject safely; do not expose storage path.
 T-EDGE-8 | EC8 — Sensitive record in dashboard | Suppress/aggregate sensitive details under approved privacy rules.
 T-EDGE-9 | EC9 — Access revoked while page open | Re-check every server action and deny subsequent access.
-T-EDGE-10 | EC10 — Request reopened after resolution Record actor, time and reason; return to an allowed active status.
+T-EDGE-10 | EC10 — Request reopened after resolution Record actor, time and reason without an automatic status change; an authorised manager confirms and audits a return to an allowed active status.
 T-EDGE-11 | EC11 — Scheduled reminder runs twice | Deduplicate by request, reminder type and scheduled time.
 T-EDGE-12 | EC12 — Opportunity closes while viewed | Re-check current state before action; show no longer open.
 
@@ -1831,8 +1793,7 @@ cadence, estimate threshold, status-transition details, content limits, discussi
 gated exactly as described in Section 18.
 • The owner approved a minimal PostgreSQL health-check RPC invoked through the Supabase client for T-SETUP-3 (implementation-plan
 Q27); no separate PostgreSQL driver is approved. The owner reports the hosted test project is provisioned in an approved region
-(region name not recorded), and resolved Q28 by approving read-only S11 profile fields and sign-out only. Phase 1 may proceed;
-local environment configuration and RPC deployment are required before T-SETUP-3 and the full check.
+(region name not recorded), and resolved Q28 by approving read-only S11 profile fields and sign-out only. The health RPC was exercised in isolated Phase 1 work. On a fresh checkout, the local full check is separate from a hosted T-SETUP-3 connectivity run; do not count the local check as evidence that a hosted project was tested.
 • Phase 2 tenant RLS uses the engineering contract selected under the owner's later direction to exercise judgment: the gateway-validated
 JWT `sub` maps to `users.institutional_id` within its signed `institution_id` claim. `role=authenticated` selects the PostgREST database
 role only; app roles and permissions are loaded from database grants, not JWT role claims. Do not assume Supabase Auth, trust
@@ -1900,3 +1861,10 @@ v1.12 | 08 Nov 2026 | Recorded the owner's candidate preference for institution-
 v1.13 | 08 Nov 2026 | Recorded the owner's schema-and-tests-only direction; RLS and hosted migration remain paused pending schema and trusted-claim approvals. | Product owner
 v1.14 | 08 Nov 2026 | Recorded the owner's later authorization to exercise engineering judgment; added the signed-claim contract and least-privilege Phase 2 RLS draft while retaining issuer-validation and hosted-deployment gates. | Product owner direction
 v1.15 | 08 Nov 2026 | Recorded isolated synthetic Phase 2 deployment and passing PostgreSQL/RLS validation; actual issuer trust remains required before real-user use or production deployment. | Product owner direction
+
+
+### Current decision authority and release status (08 December 2026)
+
+The [implementation plan’s Section 18](../IMPLEMENTATION_PLAN.md#18-clarifications-needed) is the working decision register. Earlier MongoDB references are historical only: Supabase/PostgreSQL migrations and server-side authorisation/RLS are authoritative for implementation. Owner-approved conditional approaches enable synthetic development, not real staff data or institutional deployment. Identity trust and provisioning, privacy/retention, evidence, notifications, unresolved policy settings and release sign-offs still require their specific owners’ approvals.
+
+v1.16 | 08 Dec 2026 | Linked S1–S12 exports, clarified the scope of OP20 and aligned the PRD status to recorded approvals and pending pilot gates. | Documentation consolidation; no new institutional approval claimed.
